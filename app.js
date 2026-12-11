@@ -1,4 +1,4 @@
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.4.1";
 const firebaseConfig = {
   apiKey: "AIzaSyAh6B75N8AK1TmIXUz1thxzoKxToeztf08",
   authDomain: "intra-squad-sunday-league.firebaseapp.com",
@@ -448,10 +448,11 @@ function switchCompetition(id,{openHome=false}={}){
   if(!competitionById(id))return;
   if(selectedCompetitionId!==id){data=emptyCompetitionData();cloudReady=false;}
   selectedCompetitionId=id;
+  upcomingFixtureSlideIndex=0;
   leagueRef=competitionDocRef(id);
   expandedFixtureId="";
   filterMediaForSelectedCompetition();
-  renderCompetitionUI();
+  render();
   startLiveData();
   renderGallery();
   renderAdminGallery();
@@ -488,7 +489,7 @@ function startCompetitionConfig(){
       renderAdminGallery();
     }
     renderCompetitionUI();
-    if(firstConfigLoad && competitionById(routeCompetition()))activateTab("competitions");
+    if(firstConfigLoad && competitionById(routeCompetition()))activateTab("home");
   },err=>{
     console.warn("Competition config unavailable",err);
     // Offline/config failure fallback: open the built-in current competition instead of leaving Home empty.
@@ -737,17 +738,17 @@ function updateAuthUI(){
   if(!isAdmin && document.querySelector("#admin").classList.contains("active")) activateTab("home");
 }
 function routeCompetition(){return new URLSearchParams(location.search).get("competition")||"";}
-function openCompetitionPage(id){if(!competitionById(id))return;const url=new URL(location.href);url.searchParams.set("competition",id);history.pushState({},"",url);switchCompetition(id);activateTab("competitions");}
-window.addEventListener("popstate",()=>{const id=routeCompetition();if(competitionById(id)){switchCompetition(id);activateTab("competitions");}else{switchCompetition(currentCompetitionId);activateTab("home");}});
+function openCompetitionPage(id){if(!competitionById(id))return;const url=new URL(location.href);url.searchParams.set("competition",id);history.pushState({},"",url);switchCompetition(id);activateTab("home");}
+window.addEventListener("popstate",()=>{const id=routeCompetition();if(competitionById(id)){switchCompetition(id);activateTab("home");}else{switchCompetition(currentCompetitionId);activateTab("home");}});
 document.querySelector("#homeCompetitionTitle")?.addEventListener("click",()=>openCompetitionPage(selectedCompetitionId));
 document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const el=e.target.closest('[role="link"]');if(el){e.preventDefault();el.click();}}});
 document.querySelector("#backCompetitionCatalog")?.addEventListener("click",()=>{const url=new URL(location.href);url.searchParams.delete("competition");history.pushState({},"",url);activateTab("competitions");});
 function activateTab(tabId){
-  const detailMode=tabId==="competitions"&&!!routeCompetition();
+  const detailMode=false;
   document.querySelector("#competitionsCatalog").hidden=detailMode;
   document.querySelector("#backCompetitionCatalog").hidden=!detailMode;
-  if(tabId==="home"&&selectedCompetitionId!==currentCompetitionId){switchCompetition(currentCompetitionId);}
-  if(tabId==="home"|| (tabId==="competitions"&&!detailMode)){const url=new URL(location.href);url.searchParams.delete("competition");if(url.href!==location.href)history.replaceState({},"",url);}
+  if(tabId==="home"&&!routeCompetition()&&selectedCompetitionId!==currentCompetitionId){switchCompetition(currentCompetitionId);}
+  if(tabId==="competitions"){const url=new URL(location.href);url.searchParams.delete("competition");if(url.href!==location.href)history.replaceState({},"",url);}
 
   const secondary=["standings","top-scorers","awards","gallery","future-events","admin"];
   const primary=secondary.includes(tabId)?"more":tabId;
@@ -1099,7 +1100,7 @@ function renderUpcomingFixtureSlide(){
   const el=document.querySelector("#nextFixture");
   if(!el)return;
   const upcoming=window.ISSL_UPCOMING_FIXTURES||[];
-  if(!upcoming.length){el.innerHTML=`<div class="muted">All scheduled fixtures completed.</div>`;return;}
+  if(!upcoming.length){clearTimeout(upcomingFixtureTimer);el.innerHTML=`<div class="muted">All scheduled fixtures completed.</div>`;return;}
   if(upcomingFixtureSlideIndex>=upcoming.length)upcomingFixtureSlideIndex=0;
   const f=upcoming[upcomingFixtureSlideIndex];
   el.innerHTML=`<div class="upcoming-slide">
@@ -1143,10 +1144,8 @@ function render(){
   document.querySelector("#kpiLeader").textContent=st[0]?.team.name||"—";
 
   const completedResults=[...played].sort((a,b)=>{
-    const aTime=Number(a.finishedAtMs||0), bTime=Number(b.finishedAtMs||0);
-    if(aTime!==bTime)return bTime-aTime;
-    const ai=data.fixtures.findIndex(x=>x.id===a.id), bi=data.fixtures.findIndex(x=>x.id===b.id);
-    return bi-ai;
+    const dateKey=f=>{const t=fixtureChronologicalTime(f);return t===Number.MAX_SAFE_INTEGER?0:t;};
+    return dateKey(b)-dateKey(a) || Number(b.finishedAtMs||0)-Number(a.finishedAtMs||0) || String(b.id).localeCompare(String(a.id));
   });
   document.querySelector("#latestResult").innerHTML=completedResults.length?
     `<div class="latest-results-list">${completedResults.map(f=>`
@@ -2062,6 +2061,7 @@ document.querySelector("#tabs").addEventListener("click",e=>{
   const btn=e.target.closest("[data-tab]");
   if(!btn)return;
   if(btn.dataset.tab==="admin"&&!isAdmin){openLogin();return;}
+  if(btn.dataset.tab==="home" && routeCompetition()){const url=new URL(location.href);url.searchParams.delete("competition");history.pushState({},"",url);switchCompetition(currentCompetitionId);}
   activateTab(btn.dataset.tab);
   if(btn.dataset.tab==="admin")loadRegisteredPlayers();
 });
@@ -2071,7 +2071,7 @@ document.addEventListener("click",e=>{
   const comp=e.target.closest("[data-competition-id]");
   if(comp){openCompetitionPage(comp.dataset.competitionId);return;}
   const sw=e.target.closest("[data-switch-competition]");
-  if(sw){switchCompetition(sw.dataset.switchCompetition,{openHome:true});closeCompetitionSwitcher();return;}
+  if(sw){openCompetitionPage(sw.dataset.switchCompetition);closeCompetitionSwitcher();return;}
   if(e.target.closest("[data-view-selected-competition]")){document.querySelector("#competitionDetailContent")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
 });
 document.querySelector("#competitionSwitcherBtn")?.addEventListener("click",openCompetitionSwitcher);
@@ -2420,7 +2420,7 @@ document.querySelector("#playerProfileModal")?.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLogin();closePlayerProfile();}});
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js?v=1.4").then(reg=>{
+  navigator.serviceWorker.register("sw.js?v=1.4.1").then(reg=>{
     reg.update().catch(()=>{});
     reg.addEventListener("updatefound",()=>{
       const worker=reg.installing;

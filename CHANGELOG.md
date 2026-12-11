@@ -1,3 +1,8 @@
+## 1.4.1
+- Upcoming Fixtures label; latest results sorted by match date and kickoff descending.
+- Competition catalog opens individual competition home dashboards; removed top shortcuts.
+- Fixed five-tab mobile navigation.
+
 # v1.2 — UI and Competition Management Update
 
 - Swipeable upcoming fixture carousel on mobile, with chronological ordering and desktop arrows.

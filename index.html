@@ -669,6 +669,17 @@ input,select,textarea,option{background:#fff!important;color:#111827!important;b
 button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3px} .competition-item{cursor:pointer} .competition-item:hover{background:#dbeafe!important}
 .instagram-follow a{background:#a21caf!important;color:white!important}.instagram-follow svg{display:block!important;stroke:currentColor}
 @media(min-width:701px){.primary-nav{position:sticky!important;top:0!important;z-index:70!important}}@media(max-width:700px){.primary-nav{left:0!important;right:0!important;overflow-x:auto!important;justify-content:flex-start!important}.primary-nav button{flex-shrink:0}.visual-banner{min-height:100px}.visual-banner img{width:65px;height:65px}}
+
+/* v1.4.1: catalog-only competition navigation and fixed mobile tabs */
+#competitionOverviewCard,#competitionDetailContent,#backCompetitionCatalog{display:none!important}
+#competitionSwitcherBtn{cursor:default;opacity:1;color:#fff!important;background:#0b1f3a!important}
+#competitionSwitcherBtn strong,#competitionSwitcherBtn .context-label{color:#fff!important}
+@media(max-width:700px){
+#tabs.primary-nav{position:fixed!important;inset:auto 0 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0!important;overflow:visible!important;justify-content:stretch!important;margin:0!important;padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px))!important;border-radius:0!important;z-index:100!important;}
+#tabs.primary-nav button{min-width:0!important;width:100%;white-space:nowrap;flex-direction:column;gap:2px!important;padding:6px 0!important;font-size:17px!important;min-height:48px;}
+#tabs.primary-nav button span{font-size:clamp(9px,2.7vw,12px)!important;letter-spacing:0!important;}
+main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
+}
 </style>
 </head>
 <body>
@@ -684,8 +695,8 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
   </header>
 
   <div class="competition-context-wrap">
-    <button id="competitionSwitcherBtn" class="competition-context" type="button" aria-haspopup="dialog">
-      <span class="context-label">Viewing:</span> <strong id="competitionContextName">Season 1 • League</strong> <span>⌄</span>
+    <button id="competitionSwitcherBtn" class="competition-context" type="button" disabled>
+      <span class="context-label">Viewing:</span> <strong id="competitionContextName">Season 1 • League</strong> 
     </button>
   </div>
 
@@ -707,7 +718,6 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
   </nav>
 
   <div class="visual-banner" aria-label="Intra Squad Sunday League banner"><div class="banner-mountains"></div><img src="league-logo.png" alt="League crest"><div class="banner-title"><strong>INTRA SQUAD</strong><b>SUNDAY LEAGUE</b><span>SAN FRANCISCO BAY AREA</span></div></div>
-  <div class="home-competition-shortcuts" id="homeCompetitionShortcuts"><button type="button" data-comp-shortcut="0">🏆 Season 1</button><button type="button" data-comp-shortcut="1">🏆 Season 2</button><button type="button" data-comp-shortcut="2">🏆 Dashain Cup</button><button type="button" data-comp-shortcut="3">🏆 New Year Cup</button><button type="button" data-comp-shortcut="4">🏆 Super Cup</button></div>
   <main>
     <section id="home" class="active">
       <div id="liveMatchPanel" class="card live-panel">
@@ -747,7 +757,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
       </div>
       <div class="home-dashboard">
         <div class="card">
-          <div class="home-card-title"><h3><span class="home-card-icon"><svg class="neutral-calendar" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/></svg></span> Next Match</h3></div>
+          <div class="home-card-title"><h3><span class="home-card-icon"><svg class="neutral-calendar" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/></svg></span> Upcoming Fixtures</h3></div>
           <div id="nextFixture" class="upcoming-fixtures">Upcoming fixtures loading…</div>
         </div>
         <div class="card home-standings">
@@ -1097,7 +1107,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
     </section>
   </main>
 
-  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4</footer>
+  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4.1</footer>
 </div>
 
 
@@ -1131,7 +1141,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
-  window.ISSL_APP_VERSION = "1.4";
+  window.ISSL_APP_VERSION = "1.4.1";
   // Keep installed PWAs/phones and desktop browsers on the same deployed release.
   (async()=>{
     try{
@@ -1165,7 +1175,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="app.js?v=1.4"></script>
+<script src="app.js?v=1.4.1"></script>
 
 </body>
 </html>

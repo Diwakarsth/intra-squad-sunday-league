@@ -622,8 +622,8 @@ main{padding:8px 22px 90px!important}
 #home .home-dashboard{display:grid!important;grid-template-columns:1fr 1.15fr!important;gap:18px!important}
 #home .home-dashboard>.card{min-width:0;min-height:210px!important;border:1px solid #b8cbe0!important;background:#fff!important;color:#071b36!important;padding:0 0 12px!important;overflow:hidden;border-radius:12px!important;box-shadow:0 3px 12px #173f6b1c!important}
 #home .home-dashboard>.card:nth-child(1){order:1}
-#home .home-dashboard>.card:nth-child(4){order:2}
-#home .home-dashboard>.card:nth-child(2){order:3}
+#home .home-dashboard>.card:nth-child(4){order:3}
+#home .home-dashboard>.card:nth-child(2){order:2}
 #home .home-dashboard>.card:nth-child(3){order:4}
 #home .home-card-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;background:#06274e!important;color:#fff!important;margin:0 0 10px!important;padding:10px 16px!important;min-height:43px}
 #home .home-card-title h3,#home .home-card-title h3 *{color:#fff!important;font-size:19px!important;font-weight:900!important;margin:0!important}
@@ -670,7 +670,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 .instagram-follow a{background:#a21caf!important;color:white!important}.instagram-follow svg{display:block!important;stroke:currentColor}
 @media(min-width:701px){.primary-nav{position:sticky!important;top:0!important;z-index:70!important}}@media(max-width:700px){.primary-nav{left:0!important;right:0!important;overflow-x:auto!important;justify-content:flex-start!important}.primary-nav button{flex-shrink:0}.visual-banner{min-height:100px}.visual-banner img{width:65px;height:65px}}
 
-/* v1.4.1: catalog-only competition navigation and fixed mobile tabs */
+/* v1.4.2: catalog-only competition navigation and fixed mobile tabs */
 #competitionOverviewCard,#competitionDetailContent,#backCompetitionCatalog{display:none!important}
 #competitionSwitcherBtn{cursor:default;opacity:1;color:#fff!important;background:#0b1f3a!important}
 #competitionSwitcherBtn strong,#competitionSwitcherBtn .context-label{color:#fff!important}
@@ -680,6 +680,12 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 #tabs.primary-nav button span{font-size:clamp(9px,2.7vw,12px)!important;letter-spacing:0!important;}
 main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 }
+
+/* v1.4.2: standings directly above results on desktop and mobile */
+#home .home-dashboard>.home-standings{grid-column:1 / -1}
+#home .home-dashboard>.card:nth-child(4){grid-column:1 / -1}
+#home .home-dashboard>.card:nth-child(1){grid-column:1 / -1}
+#home .home-dashboard>.card:nth-child(3){grid-column:1 / -1}
 </style>
 </head>
 <body>
@@ -717,7 +723,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     <button data-tab="admin" id="adminTab" class="admin-hidden">Admin</button>
   </nav>
 
-  <div class="visual-banner" aria-label="Intra Squad Sunday League banner"><div class="banner-mountains"></div><img src="league-logo.png" alt="League crest"><div class="banner-title"><strong>INTRA SQUAD</strong><b>SUNDAY LEAGUE</b><span>SAN FRANCISCO BAY AREA</span></div></div>
+  <div class="visual-banner" aria-label="Intra Squad Sunday League banner"><div class="banner-mountains"></div><img src="league-logo.png" alt="League crest"><div class="banner-title"><strong>INTRA SQUAD</strong><b>SUNDAY LEAGUE</b><span>Football • Friendship • Community</span></div></div>
   <main>
     <section id="home" class="active">
       <div id="liveMatchPanel" class="card live-panel">
@@ -1107,7 +1113,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     </section>
   </main>
 
-  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4.1</footer>
+  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4.2</footer>
 </div>
 
 
@@ -1141,7 +1147,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
-  window.ISSL_APP_VERSION = "1.4.1";
+  window.ISSL_APP_VERSION = "1.4.2";
   // Keep installed PWAs/phones and desktop browsers on the same deployed release.
   (async()=>{
     try{
@@ -1175,7 +1181,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="app.js?v=1.4.1"></script>
+<script src="app.js?v=1.4.2"></script>
 
 </body>
 </html>

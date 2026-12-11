@@ -1,3 +1,7 @@
+## v1.4.2
+- Restored Football • Friendship • Community banner tagline.
+- Homepage standings directly above latest results on desktop and mobile.
+
 ## 1.4.1
 - Upcoming Fixtures label; latest results sorted by match date and kickoff descending.
 - Competition catalog opens individual competition home dashboards; removed top shortcuts.

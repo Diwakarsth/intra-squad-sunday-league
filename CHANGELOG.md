@@ -1,3 +1,6 @@
+## 1.4.3
+- Fix player row hover and active contrast and full statistics goal labels.
+
 ## v1.4.2
 - Restored Football • Friendship • Community banner tagline.
 - Homepage standings directly above latest results on desktop and mobile.

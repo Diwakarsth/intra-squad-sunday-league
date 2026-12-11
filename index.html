@@ -670,7 +670,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 .instagram-follow a{background:#a21caf!important;color:white!important}.instagram-follow svg{display:block!important;stroke:currentColor}
 @media(min-width:701px){.primary-nav{position:sticky!important;top:0!important;z-index:70!important}}@media(max-width:700px){.primary-nav{left:0!important;right:0!important;overflow-x:auto!important;justify-content:flex-start!important}.primary-nav button{flex-shrink:0}.visual-banner{min-height:100px}.visual-banner img{width:65px;height:65px}}
 
-/* v1.4.2: catalog-only competition navigation and fixed mobile tabs */
+/* v1.4.3: catalog-only competition navigation and fixed mobile tabs */
 #competitionOverviewCard,#competitionDetailContent,#backCompetitionCatalog{display:none!important}
 #competitionSwitcherBtn{cursor:default;opacity:1;color:#fff!important;background:#0b1f3a!important}
 #competitionSwitcherBtn strong,#competitionSwitcherBtn .context-label{color:#fff!important}
@@ -681,11 +681,20 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 }
 
-/* v1.4.2: standings directly above results on desktop and mobile */
+/* v1.4.3: standings directly above results on desktop and mobile */
 #home .home-dashboard>.home-standings{grid-column:1 / -1}
 #home .home-dashboard>.card:nth-child(4){grid-column:1 / -1}
 #home .home-dashboard>.card:nth-child(1){grid-column:1 / -1}
 #home .home-dashboard>.card:nth-child(3){grid-column:1 / -1}
+
+/* v1.4.3: readable player rows in normal and interactive states */
+.profile-clickable:hover,.profile-clickable:active,.profile-clickable:focus-visible{background:#fef3c7!important;color:#111827!important;transform:none}
+#topScorers .player-row,#topScorersFull .scorer-row,#top-scorers .leader-row{background:#fff!important;color:#111827!important}
+#topScorers .player-row:is(:hover,:active,:focus-visible),#topScorersFull .scorer-row:is(:hover,:active,:focus-visible),#top-scorers .leader-row:is(:hover,:active,:focus-visible){background:#fef3c7!important;color:#111827!important}
+#topScorers .player-row span,#topScorers .player-row strong,#topScorersFull .scorer-row strong,#top-scorers .leader-row strong,#top-scorers .leader-row span{color:#111827!important}
+#topScorers .player-row .muted,#topScorersFull .scorer-row .muted,#top-scorers .leader-row .muted,#top-scorers .goal-total small{color:#475569!important}
+#top-scorers .goal-number{color:#1e40af!important;text-shadow:none!important}
+.profile-clickable:focus-visible{outline:2px solid #1e40af;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1113,7 +1122,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     </section>
   </main>
 
-  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4.2</footer>
+  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4.3</footer>
 </div>
 
 
@@ -1147,7 +1156,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
-  window.ISSL_APP_VERSION = "1.4.2";
+  window.ISSL_APP_VERSION = "1.4.3";
   // Keep installed PWAs/phones and desktop browsers on the same deployed release.
   (async()=>{
     try{
@@ -1181,7 +1190,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="app.js?v=1.4.2"></script>
+<script src="app.js?v=1.4.3"></script>
 
 </body>
 </html>

@@ -1,3 +1,10 @@
+## 1.4 Final
+Consolidates all fixes through 1.4.4; public version label is 1.4.
+
+## 1.4.4
+- Fit standings within card margins; wrap team names and retain all columns.
+- Reflow fixture cards with centered scores and separate match metadata.
+
 ## 1.4.3
 - Fix player row hover and active contrast and full statistics goal labels.
 

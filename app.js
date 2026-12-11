@@ -1,4 +1,4 @@
-const APP_VERSION = "1.4.3";
+const APP_VERSION = "1.4";
 const firebaseConfig = {
   apiKey: "AIzaSyAh6B75N8AK1TmIXUz1thxzoKxToeztf08",
   authDomain: "intra-squad-sunday-league.firebaseapp.com",
@@ -1190,9 +1190,12 @@ function render(){
           ? `🏆 Final: ${teamName("FINAL1")} vs ${teamName("FINAL2")}`
           : "🏆 Final: 1st Place vs 2nd Place • teams fill automatically after league completion"}</div>`
       : "";
-    return `<div class="match ${canOpen?"fixture-clickable":""}" ${canOpen?`data-fixture-id="${f.id}"`:""}><div>${logoHtml(f.home)}<strong>${teamName(f.home)}</strong><div class="muted">Week ${displayWeek(f)}</div></div>
-      <div class="score"><small class="match-number">${matchLabel(f)}</small>${matchHasScore?`${Number(f.homeScore)}–${Number(f.awayScore)}`:"VS"}<div class="badge">${label}</div>${canOpen?`<div class="fixture-details-hint">${expandedFixtureId===f.id?"Hide":"View"} match details</div>`:""}</div>
-      <div class="team-right"><strong>${teamName(f.away)}</strong>${logoHtml(f.away)}<div class="muted">${f.date||""}${f.time?` • ${f.time}`:""}${f.venue?`<br>${f.venue}`:""}${finalAutoNote}</div></div>
+    return `<div class="match ${canOpen?"fixture-clickable":""}" ${canOpen?`data-fixture-id="${f.id}"`:""}><div class="fixture-match-label muted">${matchLabel(f)} • Week ${displayWeek(f)}</div>
+      <div class="fixture-team">${logoHtml(f.home)}<strong>${teamName(f.home)}</strong></div>
+      <div class="score">${matchHasScore?`${Number(f.homeScore)}–${Number(f.awayScore)}`:"VS"}<div class="badge">${label}</div></div>
+      <div class="fixture-team">${logoHtml(f.away)}<strong>${teamName(f.away)}</strong></div>
+      <div class="fixture-meta muted">${f.date||""}${f.time?` • ${f.time}`:""}${f.venue?`<br>${f.venue}`:""}${finalAutoNote}</div>
+      ${canOpen?`<div class="fixture-details-hint">${expandedFixtureId===f.id?"Hide":"View"} match details</div>`:""}
       ${expandedFixtureId===f.id?fixtureDetailsHtml(f):""}</div>`;
   }).join("");
 
@@ -2420,7 +2423,7 @@ document.querySelector("#playerProfileModal")?.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLogin();closePlayerProfile();}});
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js?v=1.4.3").then(reg=>{
+  navigator.serviceWorker.register("sw.js?v=1.4-final").then(reg=>{
     reg.update().catch(()=>{});
     reg.addEventListener("updatefound",()=>{
       const worker=reg.installing;

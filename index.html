@@ -670,7 +670,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 .instagram-follow a{background:#a21caf!important;color:white!important}.instagram-follow svg{display:block!important;stroke:currentColor}
 @media(min-width:701px){.primary-nav{position:sticky!important;top:0!important;z-index:70!important}}@media(max-width:700px){.primary-nav{left:0!important;right:0!important;overflow-x:auto!important;justify-content:flex-start!important}.primary-nav button{flex-shrink:0}.visual-banner{min-height:100px}.visual-banner img{width:65px;height:65px}}
 
-/* v1.4.3: catalog-only competition navigation and fixed mobile tabs */
+/* v1.4: catalog-only competition navigation and fixed mobile tabs */
 #competitionOverviewCard,#competitionDetailContent,#backCompetitionCatalog{display:none!important}
 #competitionSwitcherBtn{cursor:default;opacity:1;color:#fff!important;background:#0b1f3a!important}
 #competitionSwitcherBtn strong,#competitionSwitcherBtn .context-label{color:#fff!important}
@@ -681,13 +681,13 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 }
 
-/* v1.4.3: standings directly above results on desktop and mobile */
+/* v1.4: standings directly above results on desktop and mobile */
 #home .home-dashboard>.home-standings{grid-column:1 / -1}
 #home .home-dashboard>.card:nth-child(4){grid-column:1 / -1}
 #home .home-dashboard>.card:nth-child(1){grid-column:1 / -1}
 #home .home-dashboard>.card:nth-child(3){grid-column:1 / -1}
 
-/* v1.4.3: readable player rows in normal and interactive states */
+/* v1.4: readable player rows in normal and interactive states */
 .profile-clickable:hover,.profile-clickable:active,.profile-clickable:focus-visible{background:#fef3c7!important;color:#111827!important;transform:none}
 #topScorers .player-row,#topScorersFull .scorer-row,#top-scorers .leader-row{background:#fff!important;color:#111827!important}
 #topScorers .player-row:is(:hover,:active,:focus-visible),#topScorersFull .scorer-row:is(:hover,:active,:focus-visible),#top-scorers .leader-row:is(:hover,:active,:focus-visible){background:#fef3c7!important;color:#111827!important}
@@ -695,6 +695,32 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 #topScorers .player-row .muted,#topScorersFull .scorer-row .muted,#top-scorers .leader-row .muted,#top-scorers .goal-total small{color:#475569!important}
 #top-scorers .goal-number{color:#1e40af!important;text-shadow:none!important}
 .profile-clickable:focus-visible{outline:2px solid #1e40af;outline-offset:2px}
+
+/* v1.4: fit tables within card content and reflow fixture metadata */
+#home .home-dashboard .standings-scroll{width:auto;max-width:calc(100% - 24px);min-width:0}
+#home .home-standings table,#standings .full-standings-fit table{width:100%;min-width:0!important;table-layout:fixed}
+#home .home-standings th,#home .home-standings td,#standings .full-standings-fit th,#standings .full-standings-fit td{box-sizing:border-box;min-width:0!important}
+#fixtureList .match{grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);padding:12px;gap:8px;margin-bottom:8px}
+#fixtureList .fixture-team{min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
+#fixtureList .fixture-team .mini-team-logo{margin:0;width:32px;height:32px}
+#fixtureList .fixture-meta{grid-column:1/-1;text-align:center;line-height:1.5;overflow-wrap:anywhere}
+#fixtureList .fixture-match-label{grid-column:1/-1;text-align:center;font-weight:700}
+#fixtureList .score{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#fixtureList .fixture-details-hint{grid-column:1/-1;text-align:center;margin:0}
+@media(max-width:700px){
+#home .home-standings th,#home .home-standings td,#standings .full-standings-fit th,#standings .full-standings-fit td{font-size:clamp(10px,2.9vw,13px);padding:7px 1px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+#home .home-standings th:nth-child(1),#home .home-standings td:nth-child(1),#standings .full-standings-fit th:nth-child(1),#standings .full-standings-fit td:nth-child(1){width:6%}
+#home .home-standings th:nth-child(2),#home .home-standings td:nth-child(2){width:34%;overflow-wrap:anywhere}
+#home .home-standings th:nth-child(n+3),#home .home-standings td:nth-child(n+3){width:10%}
+#standings .full-standings-fit th:nth-child(2),#standings .full-standings-fit td:nth-child(2){width:26%;overflow-wrap:anywhere}
+#standings .full-standings-fit th:nth-child(n+3),#standings .full-standings-fit td:nth-child(n+3){width:8.5%}
+#fixtureList .match{grid-template-columns:minmax(0,1fr) minmax(56px,auto) minmax(0,1fr);padding:10px 6px;gap:7px}
+#fixtureList .fixture-team strong{font-size:14px;line-height:1.25}
+#fixtureList .score .badge{font-size:10px;padding:3px 5px;white-space:normal}
+#fixtureList .fixture-meta{font-size:12px}
+#home .home-dashboard>.home-standings{min-height:0!important}
+}
+
 </style>
 </head>
 <body>
@@ -1122,7 +1148,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     </section>
   </main>
 
-  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4.3</footer>
+  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.4</footer>
 </div>
 
 
@@ -1156,7 +1182,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
-  window.ISSL_APP_VERSION = "1.4.3";
+  window.ISSL_APP_VERSION = "1.4";
   // Keep installed PWAs/phones and desktop browsers on the same deployed release.
   (async()=>{
     try{
@@ -1190,7 +1216,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="app.js?v=1.4.3"></script>
+<script src="app.js?v=1.4-final"></script>
 
 </body>
 </html>

@@ -1,4 +1,4 @@
-# Intra Squad Sunday League — v1.2
+# Intra Squad Sunday League — v1.5
 
 Mobile-first multi-competition league website with Firebase live data and Cloudinary gallery uploads.
 
@@ -25,3 +25,6 @@ Mobile-first multi-competition league website with Firebase live data and Cloudi
 Existing Season 1 Firebase data remains in `league/current` and is not migrated or overwritten by this release.
 
 - Full-time POTM recommendation based on recorded goals, assists and card/own-goal penalties. Admin always makes the final selection.
+
+## Version 1.5 broadcast setup
+See [YOUTUBE_SETUP.md](YOUTUBE_SETUP.md) for safe staging and match-day steps.

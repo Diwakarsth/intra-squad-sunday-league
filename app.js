@@ -554,6 +554,7 @@ function startLiveData(){
       data = normalizeCompetitionData(snapshot.data());
       setStatus(isAdmin ? `Admin connected • ${competitionShortLabel()} synced` : `${competitionShortLabel()} • Live data connected`);
       render();
+      if(isAdmin&&cloudReady&&!snapshot.metadata?.hasPendingWrites)syncSuperWinner(listeningCompetitionId);
     } else {
       data = listeningCompetitionId==="S1_LEAGUE" ? structuredClone(seed) : emptyCompetitionData();
       setStatus(isAdmin ? `Admin connected • ${competitionShortLabel()} not initialized` : `${competitionShortLabel()} • No data yet`);
@@ -702,11 +703,13 @@ function resolvedFinalists(){
 }
 function actualFixtureTeamId(f,sideOrId){
   const raw=sideOrId==="home"?f?.home:sideOrId==="away"?f?.away:sideOrId;
+  if(raw==="SUPER_PLAYOFF_WINNER")return superWinner(data)||"";
   if(raw==="FINAL1"){const r=resolvedFinalists();return r?.home||"";}
   if(raw==="FINAL2"){const r=resolvedFinalists();return r?.away||"";}
   return raw||"";
 }
 function teamName(id){
+  if(id==="SUPER_PLAYOFF_WINNER")return team(superWinner(data))?.name||"Playoff winner";
   if(id==="FINAL1"){
     const r=resolvedFinalists();
     return r?team(r.home)?.name||"1st Place":"1st Place";
@@ -718,6 +721,7 @@ function teamName(id){
   return team(id)?.name || "TBD";
 }
 function teamLogo(id){
+  if(id==="SUPER_PLAYOFF_WINNER")return TEAM_MEDIA[superWinner(data)]?.logo||"";
   if(id==="FINAL1"){
     const r=resolvedFinalists();
     return r?TEAM_MEDIA[r.home]?.logo||"":"";
@@ -1085,7 +1089,7 @@ function fixtureChronologicalTime(f){
   return day+(m?(Number(m[1])*60+Number(m[2]))*60000:0);
 }
 function sortedFixtures(){return [...(data.fixtures||[])].sort((a,b)=>
-  fixtureChronologicalTime(a)-fixtureChronologicalTime(b) || String(a.id).localeCompare(String(b.id))
+  fixtureChronologicalTime(a)-fixtureChronologicalTime(b) || (a.superRound&&b.superRound?Number(a.superRound==="final")-Number(b.superRound==="final"):0) || String(a.id).localeCompare(String(b.id))
 );}
 // A week is a distinct calendar date in chronological order. Display only: do not rewrite historical data.
 function displayWeek(f){
@@ -1093,7 +1097,7 @@ function displayWeek(f){
   const key=toDateInputValue(f?.date);
   return key&&days.includes(key)?days.indexOf(key)+1:Number(f?.week||1);
 }
-function matchLabel(f){const index=sortedFixtures().findIndex(x=>String(x.id)===String(f?.id));return `Match ${index+1}`;}
+function matchLabel(f){const index=sortedFixtures().findIndex(x=>String(x.id)===String(f?.id));return f?.superRound==="playoff"?"Super Cup Playoff":f?.superRound==="final"?"Super Cup Final":`Match ${index+1}`;}
 function fixtureAdminLabel(f){return `${matchLabel(f)} • ${isFinalFixture(f)?"Final":`Week ${displayWeek(f)}`} • ${f.date||"Date TBA"}${f.time?` ${f.time}`:""} • ${teamName(f.home)} vs ${teamName(f.away)}`;}
 function potmForFixture(f){return (data.events||[]).find(e=>e.matchId===f.id&&e.type==="Player of the Match");}
 function compactPotm(f){const e=potmForFixture(f);if(!e)return "";const p=data.players.find(p=>String(p.id)===String(e.playerId));return `<span class="compact-potm">🏆 POTM: ${p?playerLink(p.id):"Awarded player"}</span>`;}
@@ -1963,7 +1967,7 @@ async function syncCompetitionDatesFromFixtures(){
   renderCompetitionUI();
 }
 function competitionFormatForType(type){
-  return ({league:"League",league_final:"League + Final",super_cup:"Super Cup",special:"Special / Other",single:"Single match",knockout:"Knockout",group_knockout:"Group + Knockout"})[type]||"Competition";
+  return ({league:"League",league_final:"League + Final",super_cup:"Super Cup (legacy single match)",super_cup_playoff:"Super Cup – 3-Team Playoff",special:"Special / Other",single:"Single match",knockout:"Knockout",group_knockout:"Group + Knockout"})[type]||"Competition";
 }
 function competitionSlug(name){
   const base=String(name||"COMPETITION").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,30)||"COMPETITION";
@@ -2037,7 +2041,7 @@ function renderFixtureManager(){
   const teamOptions=data.teams.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
   const finalHome=comp?.type==="league_final"?`<option value="FINAL1">1st Place (Final)</option>`:"";
   const finalAway=comp?.type==="league_final"?`<option value="FINAL2">2nd Place (Final)</option>`:"";
-  home.innerHTML=teamOptions+finalHome;away.innerHTML=teamOptions+finalAway;
+  home.innerHTML=teamOptions+finalHome;away.innerHTML=teamOptions+finalAway+(comp?.type==="super_cup_playoff"?'<option value="SUPER_PLAYOFF_WINNER">Playoff winner</option>':"");
   loadFixtureManagerFields();
 }
 function loadFixtureManagerFields(){
@@ -2045,6 +2049,7 @@ function loadFixtureManagerFields(){
   document.querySelector("#v16Referee").value=f?.referee||"";document.querySelector("#v16Decider").checked=Boolean(f?.isDecider);
   const home=document.querySelector("#fixtureManageHome"),away=document.querySelector("#fixtureManageAway");
   if(!home||!away)return;
+  home.disabled=away.disabled=Boolean(f?.superRound);V("v16Decider").disabled=Boolean(f?.superRound);
   if(f){
     document.querySelector("#fixtureManageWeek").value=f.week||1;home.value=f.home;away.value=f.away;
     document.querySelector("#fixtureManageDate").value=toDateInputValue(f.date||"");document.querySelector("#fixtureManageTime").value=toTimeInputValue(f.time||"");document.querySelector("#fixtureManageVenue").value=f.venue||"";
@@ -2056,6 +2061,7 @@ function loadFixtureManagerFields(){
 async function saveManagedFixture(){
   if(!isAdmin)return openLogin();
   const select=document.querySelector("#fixtureManageSelect"),existingId=select?.value;
+  const managed=data.fixtures.find(f=>f.id===existingId);if(competitionById(selectedCompetitionId)?.type==="super_cup_playoff"&&!managed?.superRound)return alert("Use Generate Super Cup fixtures to create the two matches.");
   const home=document.querySelector("#fixtureManageHome")?.value,away=document.querySelector("#fixtureManageAway")?.value;
   if(!home||!away||home===away)return alert("Choose two different teams.");
   const isFinal=home==="FINAL1"||away==="FINAL2";
@@ -2063,7 +2069,13 @@ async function saveManagedFixture(){
   if(competitionById(selectedCompetitionId)?.type==="single" && data.fixtures.length && (!existingId||existingId==="NEW"))return alert("A single-match tournament already has a fixture.");
   const old=data.fixtures.find(f=>f.id===existingId);if(old && !["scheduled","postponed"].includes(normalizedStatus(old)))return alert("Match history is locked. Only scheduled or postponed fixtures can be edited here.");
   const payload={week:Number(document.querySelector("#fixtureManageWeek")?.value||1),home,away,date:fromDateInputValue(document.querySelector("#fixtureManageDate")?.value||""),time:fromTimeInputValue(document.querySelector("#fixtureManageTime")?.value||""),venue:document.querySelector("#fixtureManageVenue")?.value.trim()||"",homeScore:null,awayScore:null,status:"scheduled",isFinal};
-  payload.referee=document.querySelector("#v16Referee").value.trim();payload.isDecider=document.querySelector("#v16Decider").checked;
+  payload.referee=document.querySelector("#v16Referee").value.trim();payload.isDecider=managed?.superRound?managed.isDecider:document.querySelector("#v16Decider").checked;
+  if(managed?.superRound){
+    payload.home=managed.home;payload.away=managed.away;payload.isFinal=false;
+    const other=data.fixtures.find(f=>f.superRound&&f.id!==managed.id);
+    if(other&&payload.date&&other.date){const first=managed.superRound==="playoff"?payload:other,last=managed.superRound==="final"?payload:other;
+      if(fixtureChronologicalTime(first)>fixtureChronologicalTime(last)||(first.date===last.date&&first.time&&last.time&&fixtureChronologicalTime(first)===fixtureChronologicalTime(last)))return alert("The final must be scheduled after the playoff.");}
+  }
   if(existingId&&existingId!=="NEW"){const i=data.fixtures.findIndex(f=>f.id===existingId);if(i>=0){const {homeScore,awayScore,status,...schedule}=payload;data.fixtures[i]={...data.fixtures[i],...schedule};}}
   else{payload.id=`${isFinal?"FINAL":"M"}-${Date.now()}`;data.fixtures.push(payload);}
   await save();await syncCompetitionDatesFromFixtures();render();flash();
@@ -2071,6 +2083,7 @@ async function saveManagedFixture(){
 async function deleteManagedFixture(){
   if(!isAdmin)return openLogin();const id=document.querySelector("#fixtureManageSelect")?.value;if(!id||id==="NEW")return alert("Choose a fixture to delete.");
   const f=data.fixtures.find(x=>x.id===id);if(!f)return;
+  if(f.superRound)return alert("Generated Super Cup fixtures are protected. Edit the schedule instead.");
   const status=normalizedStatus(f),hasEvents=data.events.some(e=>e.matchId===id);
   if(status!=="scheduled"||hasEvents)return alert("This fixture already has match activity. Reset/clear the match data first instead of deleting recorded history.");
   if(!confirm(`Delete ${teamName(f.home)} vs ${teamName(f.away)} from ${competitionShortLabel()}?`))return;
@@ -2237,6 +2250,7 @@ document.querySelector("#selectAllAwayLineup").addEventListener("click",()=>{
   document.querySelectorAll('#awayLineupChoices input[type="checkbox"]').forEach(x=>x.checked=true);
 });
 document.querySelector("#saveLineupsBtn").addEventListener("click",async ()=>{
+  if(!superFinalReady(selectedControlMatch(),data))return alert("Wait for the confirmed playoff winner.");
   if(!isAdmin)return openLogin();
   const f=selectedControlMatch(); if(!f)return;
   const home=[...document.querySelectorAll(`#homeLineupChoices input:checked`)].map(x=>x.dataset.lineupPlayer);
@@ -2304,6 +2318,7 @@ document.querySelector("#controlMatch").addEventListener("change",renderControlC
 document.querySelector("#startMatchBtn").addEventListener("click",()=>{
   const f=selectedControlMatch();
   if(!f || normalizedStatus(f)!=="scheduled" || activeMatch())return alert("Another match is active or this fixture is not scheduled.");
+  if(!superFinalReady(f,data))return alert("The playoff needs a confirmed winner before the final can start.");
   if(fixtureLineups(f).home.concat(fixtureLineups(f).away).some(id=>suspensionsV16().get(id)>0))return alert("A suspended player is on the team sheet.");
   const ls=fixtureLineups(f);
   if(!ls.home.length || !ls.away.length)return alert("Save a lineup for both teams before starting the match.");
@@ -2466,7 +2481,7 @@ document.querySelector("#playerProfileModal")?.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLogin();closePlayerProfile();}});
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js?v=1.6").then(reg=>{
+  navigator.serviceWorker.register("sw.js?v=1.6-supercup").then(reg=>{
     reg.update().catch(()=>{});
     reg.addEventListener("updatefound",()=>{
       const worker=reg.installing;
@@ -2489,7 +2504,7 @@ if("serviceWorker" in navigator){
 const V=id=>document.getElementById(id);
 const esc=escapeHtml;
 const activeV16=f=>["live","paused","halftime","extra_time","extra_paused","extra_break","penalties","decision_pending"].includes(f?.status);
-const usesStandings=()=>!["single","knockout","super_cup"].includes(competitionById(selectedCompetitionId)?.type);
+const usesStandings=()=>!["single","knockout","super_cup","super_cup_playoff"].includes(competitionById(selectedCompetitionId)?.type);
 const rawSnapshots=new Map();
 let savingV16=false;
 function rememberServerSnapshot(cid,snap){if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites)rawSnapshots.set(cid,{exists:snap.exists,raw:snap.exists?snap.data():null});}
@@ -2505,6 +2520,7 @@ async function saveV16(){
   await db.runTransaction(async tx=>{
    const snap=await tx.get(ref),old=snap.exists?snap.data():null;
    if(snap.exists!==base.exists||fingerprint(old)!==fingerprint(base.raw))throw Error("Match data changed on another device. Recheck the current score and try again.");
+   if(next.settings?.superQualification)advanceSuperCup(next,old);
    const history=[...(old?.settings?.adminHistory||[])];
    for(const k of ["fixtures","events","teams","players"]){
     const before=new Map((old?.[k]||[]).map(x=>[x.id,x])),after=new Map((next[k]||[]).map(x=>[x.id,x]));
@@ -2517,6 +2533,7 @@ async function saveV16(){
    tx.set(ref,payload,{merge:true});
   });
   rawSnapshots.set(cid,{exists:true,raw:next});
+  if(cid===selectedCompetitionId&&next.settings?.superQualification){const final=next.fixtures.find(f=>f.superRound==="final");const local=data.fixtures.find(f=>f.id===final?.id);if(local&&final)local.away=final.away;}
  }catch(e){
   if(cid===selectedCompetitionId){try{const snap=await ref.get({source:"server"});rememberServerSnapshot(cid,snap);if(snap.exists)data=normalizeCompetitionData(snap.data());render();}catch{}}
   throw e;
@@ -2539,7 +2556,7 @@ function shootoutSummary(kicks,n=5){
 }
 function resultTextV16(f){const base=hasScore(f)?f.homeScore+"–"+f.awayScore:"—";const p=f?.shootout;if(p){const r=shootoutSummary(p.kicks||[],p.initial);return base+" ("+r.home+"–"+r.away+" pens)";}return base;}
 function winningSideV16(f){if(normalizedStatus(f)!=="finished"||!hasScore(f))return "";return f.shootout?.winner||(f.homeScore>f.awayScore?"home":f.awayScore>f.homeScore?"away":"");}
-function championshipV16(){const c=competitionById(selectedCompetitionId);const fixtures=sortedFixtures().filter(f=>f.status!=="cancelled");if(c?.type==="single"||c?.type==="super_cup"||c?.type==="knockout"){const f=c.type==="knockout"?fixtures.find(f=>f.isDecider):fixtures.length===1?fixtures[0]:null;return f&&winningSideV16(f)?teamName(f[winningSideV16(f)]):"Pending";}if(c?.type==="league_final"||c?.type==="group_knockout"){const f=fixtures.find(f=>isFinalFixture(f)||f.isDecider);return f&&winningSideV16(f)?teamName(f[winningSideV16(f)]):"Pending";}return fixtures.length&&fixtures.every(f=>normalizedStatus(f)==="finished")?standings()[0]?.team.name||"Pending":"Pending";}
+function championshipV16(){const c=competitionById(selectedCompetitionId);const fixtures=sortedFixtures().filter(f=>f.status!=="cancelled");if(c?.type==="super_cup_playoff"){const f=fixtures.find(f=>f.superRound==="final");return f&&winningSideV16(f)?teamName(f[winningSideV16(f)]):"Pending";}if(c?.type==="single"||c?.type==="super_cup"||c?.type==="knockout"){const f=c.type==="knockout"?fixtures.find(f=>f.isDecider):fixtures.length===1?fixtures[0]:null;return f&&winningSideV16(f)?teamName(f[winningSideV16(f)]):"Pending";}if(c?.type==="league_final"||c?.type==="group_knockout"){const f=fixtures.find(f=>isFinalFixture(f)||f.isDecider);return f&&winningSideV16(f)?teamName(f[winningSideV16(f)]):"Pending";}return fixtures.length&&fixtures.every(f=>normalizedStatus(f)==="finished")?standings()[0]?.team.name||"Pending":"Pending";}
 function matchRules(f){return {tieBreak:f?.tieBreak||competitionById(selectedCompetitionId)?.tieBreak||(isFinalFixture(f)||!usesStandings()||f?.isDecider?"extra_penalties":"draw"),extraMinutes:f?.extraMinutes||5,initialPenalties:f?.initialPenalties||5};}
 function finishV16(f){f.elapsedSeconds=elapsedSeconds(f);f.startedAtMs=null;f.status="finished";f.phase="fullTime";f.finishedAtMs=Date.now();}
 function endExtraHalfV16(f){if(f.phase!=="extraFirst")throw Error("Use End Match to finish the second extra-time half.");f.elapsedSeconds=elapsedSeconds(f);f.startedAtMs=null;f.status="extra_break";f.phase="extraBreak";}
@@ -2559,7 +2576,7 @@ function fullTimeV16(){return changeMatchV16(f=>{
  });}
 const opts=(arr,val)=>arr.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===val?'selected':'')+'>'+esc(l)+'</option>').join("");
 const rulesOptions=[["draw","Allow draw"],["extra","Extra time"],["penalties","Direct penalties"],["extra_penalties","Extra time + penalties"]];
-const formatOptions=[["league","League"],["league_final","League + Final"],["single","Single match"],["knockout","Knockout"],["group_knockout","Group + Knockout"],["super_cup","Super Cup"],["special","Special / Other"]];
+const formatOptions=[["league","League"],["league_final","League + Final"],["single","Single match"],["knockout","Knockout"],["group_knockout","Group + Knockout"],["super_cup_playoff","Super Cup – 3-Team Playoff"],["super_cup","Super Cup (legacy single match)"],["special","Special / Custom"]];
 const $btn=(id,label,cls="secondary")=>'<button type="button" id="'+id+'" class="btn '+cls+'">'+label+'</button>';
 function wire(id,fn){const e=V(id);if(e)e.onclick=()=>Promise.resolve().then(fn).catch(x=>alert(x.message));}
 let controlRenderKey="";
@@ -2594,12 +2611,13 @@ function renderV16Control(f){
   if(status!=="abandoned"&&(activeV16(f)||hasScore(f)||data.events.some(e=>e.matchId===f.id)))throw Error("Match has activity; use Abandon to preserve history.");
   if(!confirm("Set status to "+status+"?"))return;f.elapsedSeconds=elapsedSeconds(f);f.startedAtMs=null;f.status=status;f.statusReason=V("v16Reason").value;
  }));
- wire("v16ForfeitBtn",()=>changeMatchV16(f=>{if(normalizedStatus(f)==="finished"||data.events.some(e=>e.matchId===f.id)||activeV16(f))throw Error("Forfeit must be recorded before match activity to preserve match history.");if(!confirm("Award a 3–0 forfeit? No individual goals will be added."))return;const side=V("v16Forfeit").value;f.forfeit={side,reason:V("v16Reason").value,at:Date.now()};f.homeScore=side==="home"?0:3;f.awayScore=side==="away"?0:3;finishV16(f);}));
+ wire("v16ForfeitBtn",()=>changeMatchV16(f=>{if(!superFinalReady(f,data))throw Error("The playoff needs a confirmed winner first.");if(normalizedStatus(f)==="finished"||data.events.some(e=>e.matchId===f.id)||activeV16(f))throw Error("Forfeit must be recorded before match activity to preserve match history.");if(!confirm("Award a 3–0 forfeit? No individual goals will be added."))return;const side=V("v16Forfeit").value;f.forfeit={side,reason:V("v16Reason").value,at:Date.now()};f.homeScore=side==="home"?0:3;f.awayScore=side==="away"?0:3;finishV16(f);}));
  wire("v16Reopen",()=>changeMatchV16(f=>{if(activeMatch()||f.status!=="finished"||f.homeScore!==f.awayScore||f.shootout||f.forfeit)throw Error("Cannot reopen this fixture.");if(!confirm("Reopen the tied result for extra time or penalties? Close watch control first."))return;f.status="decision_pending";f.finishedAtMs=null;}));
  wire("v16UndoEvent",()=>undoEventV16(f.id));
  wire("v16Report",()=>matchReportV16(f));
  wire("v16Recover",async()=>{if(!confirm("Reload current server data? Unsaved local form edits will be discarded."))return;const snap=await leagueRef.get({source:"server"});rememberServerSnapshot(selectedCompetitionId,snap);if(snap.exists){data=normalizeCompetitionData(snap.data());cloudReady=true;render();}});
  }
+ if(!superFinalReady(f,data)){V("startMatchBtn").disabled=true;V("saveLineupsBtn").disabled=true;V("v16ForfeitBtn").disabled=true;}
  if(!cloudReady||savingV16)el.querySelectorAll("button").forEach(b=>{if(b.id!=="v16Recover"&&b.id!=="v16Report")b.disabled=true;});
  if(!cloudReady){["startMatchBtn","halfTimeBtn","pauseMatchBtn","resumeMatchBtn","endMatchBtn","resetCompletedMatchBtn","homeGoalBtn","awayGoalBtn","recordSubBtn","saveLineupsBtn"].forEach(id=>V(id).disabled=true);}
  if(f.status==="extra_time"){V("halfTimeBtn").disabled=f.phase!=="extraFirst";V("endMatchBtn").disabled=f.phase!=="extraSecond";}
@@ -2621,6 +2639,8 @@ function renderCompetitionEditorV16(){
   if(!isAdmin||!cloudReady)throw Error("Wait for online admin connection.");
   const type=V("v16Format").value,name=V("v16Name").value.trim(),size=Number(V("v16Size").value);if(!name||!Number.isInteger(size)||size<1||size>11)throw Error("Enter a name and valid match size.");
   if(type!==c.type&&data.fixtures.some(f=>normalizedStatus(f)!=="scheduled"||data.events.some(e=>e.matchId===f.id)))throw Error("Cannot change format after matches have activity.");
+  if(type!==c.type&&data.settings?.superQualification)throw Error("Generated Super Cup format is locked to protect its two fixtures.");
+  if(type==="super_cup_playoff"&&type!==c.type&&data.fixtures.length)throw Error("Remove unused scheduled fixtures first, or create a separate Super Cup. Existing results will not be replaced.");
   if(type==="single"&&data.fixtures.length>1)throw Error("A single-match competition can have only one fixture.");
   const group=V("v16Group").value.trim()||"Other Tournaments",fullName=V("v16FullName").value.trim()||name;
   if(fullName===c.fullName&&name!==c.name){} // name may intentionally differ from full title
@@ -2681,20 +2701,143 @@ function renderDisciplineV16(){
  async function override(clear){const id=V("v16BanPlayer").value,n=Number(V("v16BanGames").value);if(!id||!Number.isInteger(n)||n<0||n>20)throw Error("Select a player and valid count.");const overrides={...(r.overrides||{})};if(clear)delete overrides[id];else overrides[id]=n;data.settings={...data.settings,discipline:{...r,overrides}};await save();render();}
  wire("v16BanOverride",()=>override(false));wire("v16BanAuto",()=>override(true));
 }
-async function teamStatsV16(all=false){
+// Read-only, competition-scoped team statistics. History is loaded only on demand.
+let teamStatsScope="current",teamStatsContext="",teamStatsGeneration=0;
+const teamStatsCache=new Map(),teamStatsPending=new Map();
+function teamStatsRowsV161(raw,cid,label){
+ const teams=Array.isArray(raw?.teams)?raw.teams:[],fixtures=Array.isArray(raw?.fixtures)?raw.fixtures:[];
+ const byId=new Map(teams.map(t=>[String(t.id),t]));
+ // Legacy placeholder finals resolve only when the league stage is complete.
+ const table=new Map(teams.map(t=>[String(t.id),{id:String(t.id),name:t.name,pts:0,gf:0,gd:0}]));
+ const leagueStage=fixtures.filter(f=>!isFinalFixture(f));
+ const canResolve=leagueStage.length>0&&leagueStage.every(f=>normalizedStatus(f)==="finished"&&hasScore(f));
+ if(canResolve)for(const f of leagueStage){const h=table.get(String(f.home)),a=table.get(String(f.away));if(!h||!a)continue;const hs=Number(f.homeScore),as=Number(f.awayScore),w=winningSideV16(f);h.gf+=hs;a.gf+=as;h.gd+=hs-as;a.gd+=as-hs;h.pts+=w==="home"?3:w==="away"?0:1;a.pts+=w==="away"?3:w==="home"?0:1;}
+ const ranking=canResolve?[...table.values()].sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||a.name.localeCompare(b.name)):[];
+ const resolved=id=>id==="FINAL1"?ranking[0]?.id:id==="FINAL2"?ranking[1]?.id:String(id);
+ return fixtures.filter(f=>normalizedStatus(f)==="finished"&&hasScore(f)).map(f=>{
+  const h=byId.get(resolved(f.home)),a=byId.get(resolved(f.away));if(!h?.name||!a?.name)return null;
+  return {...f,homeName:h.name,awayName:a.name,competitionId:cid,competitionLabel:label};
+ }).filter(Boolean);
+}
+function teamStatsNameV161(name){return String(name||"").trim().toLocaleLowerCase().replace(/\s+/g," ");}
+function teamStatsDateV161(f){const t=fixtureChronologicalTime(f);return t===Number.MAX_SAFE_INTEGER?0:t;}
+function teamStatsLogoV161(t){
+ const logo=TEAM_MEDIA[t?.id]?.logo;
+ return logo?'<img class="ts-logo" loading="lazy" src="'+esc(encodeURI(logo))+'" alt="">':'<span class="ts-logo ts-initial" aria-hidden="true">'+esc(String(t?.name||"?").trim().split(/\s+/).map(x=>x[0]).slice(0,3).join("").toUpperCase())+'</span>';
+}
+function buildTeamStatsV161(sets){
+ const teams=new Map(),rows=[];
+ for(const {raw,cid,label} of sets){for(const t of raw.teams||[]){const k=teamStatsNameV161(t.name);if(k&&!teams.has(k))teams.set(k,t);}rows.push(...teamStatsRowsV161(raw,cid,label));}
+ rows.sort((a,b)=>teamStatsDateV161(b)-teamStatsDateV161(a)||Number(b.finishedAtMs||0)-Number(a.finishedAtMs||0)||String(a.competitionId).localeCompare(String(b.competitionId))||String(a.id).localeCompare(String(b.id)));
+ const keys=[...teams.keys()],form=key=>rows.filter(f=>[teamStatsNameV161(f.homeName),teamStatsNameV161(f.awayName)].includes(key)).slice(0,5).map(f=>{const w=winningSideV16(f);return !w?"D":teamStatsNameV161(f[w+"Name"])===key?"W":"L";});
+ const comparisons=[];
+ for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++){const lkey=keys[i],rkey=keys[j];const meetings=rows.filter(f=>{const h=teamStatsNameV161(f.homeName),a=teamStatsNameV161(f.awayName);return h===lkey&&a===rkey||h===rkey&&a===lkey;});if(!meetings.length)continue;let l=0,d=0,r=0;for(const f of meetings){const w=winningSideV16(f);if(!w)d++;else if(teamStatsNameV161(f[w+"Name"])===lkey)l++;else r++;}comparisons.push({lkey,rkey,l,d,r,meetings});}
+ return {teams,rows,form,comparisons};
+}
+function teamStatsMarkupV161(sets,scope,openKeys=[]){
+ const {teams,form,comparisons}=buildTeamStatsV161(sets);
+ const options='<option value="current" '+(scope==="current"?"selected":"")+'>Current competition</option><option value="all" '+(scope==="all"?"selected":"")+'>All competitions</option>'+competitions.filter(c=>c.id!==selectedCompetitionId).map(c=>'<option value="'+esc(c.id)+'" '+(scope===c.id?"selected":"")+'>'+esc(competitionShortLabel(c.id))+'</option>').join("");
+ const badges=k=>form(k).map(r=>'<span class="ts-form '+({W:"win",D:"draw",L:"loss"}[r])+'" aria-label="'+({W:"Win",D:"Draw",L:"Loss"}[r])+'">'+r+'</span>').join("")||'<span class="muted">No results</span>';
+ const summaries=comparisons.map(({lkey,rkey,l,d,r,meetings})=>{
+  const left=teams.get(lkey),right=teams.get(rkey),total=meetings.length,key=JSON.stringify([lkey,rkey]);
+  return '<details class="ts-pair" data-ts-key="'+esc(key)+'" '+(openKeys.includes(key)?"open":"")+'><summary><div class="ts-pair-teams"><span>'+teamStatsLogoV161(left)+esc(left.name)+'</span><span class="ts-vs">vs</span><span>'+teamStatsLogoV161(right)+esc(right.name)+'</span></div><div class="ts-score-label"><span>'+l+' '+(l===1?"win":"wins")+'</span><span>'+d+' '+(d===1?"draw":"draws")+'</span><span>'+r+' '+(r===1?"win":"wins")+'</span></div><div class="ts-bar" aria-hidden="true"><span style="width:'+l/total*100+'%"></span><span style="width:'+d/total*100+'%"></span><span style="width:'+r/total*100+'%"></span></div><div class="ts-expand">'+total+' '+(total===1?"match":"matches")+' · View results</div></summary><div class="ts-results">'+meetings.map(f=>'<div class="ts-result"><small>'+esc(f.competitionLabel)+' · '+esc(f.date||"Date not recorded")+'</small><strong>'+esc(f.homeName)+' <span>'+esc(resultTextV16(f))+'</span> '+esc(f.awayName)+'</strong><small>'+esc(matchStatusV16(f))+'</small></div>').join("")+'</div></details>';
+ }).join("");
+ return '<h3>Team form & head-to-head</h3><div class="ts-filter"><label>Competition<select id="v161StatsScope">'+options+'</select></label><button type="button" class="btn secondary" id="v161RefreshStats">Refresh</button></div><h4>Last 5 matches</h4><p class="muted ts-caption">Most recent first · W Win · D Draw · L Loss</p><div class="ts-form-list">'+[...teams].map(([k,t])=>'<div class="ts-form-row"><span class="ts-team">'+teamStatsLogoV161(t)+'<strong>'+esc(t.name)+'</strong></span><span class="ts-badges">'+badges(k)+'</span></div>').join("")+'</div><h4>Head-to-head</h4>'+(summaries||'<p class="muted">No completed head-to-head matches in this competition.</p>')+(scope==="all"?'<p class="muted ts-caption">Teams matched by name across competitions; renamed teams may appear separately.</p>':'');
+}
+async function teamStatsV16(scope=teamStatsScope,refresh=false){
  const el=V("v16TeamStats");if(!el)return;const cid=selectedCompetitionId;
- const sets=[data];if(all){el.textContent="Loading competition history…";for(const c of competitions.filter(c=>c.id!==cid)){const s=await competitionDocRef(c.id).get();if(s.exists)sets.push(s.data());}if(cid!==selectedCompetitionId)return;}
- const rows=sets.flatMap(raw=>(raw.fixtures||[]).filter(f=>normalizedStatus(f)==="finished"&&hasScore(f)).map(f=>({...f,homeName:raw.teams?.find(t=>t.id===f.home)?.name,awayName:raw.teams?.find(t=>t.id===f.away)?.name}))).sort((a,b)=>fixtureChronologicalTime(b)-fixtureChronologicalTime(a));
- const names=data.teams.map(t=>t.name);const form=name=>rows.filter(f=>[f.homeName,f.awayName].includes(name)).slice(0,5).map(f=>{const w=winningSideV16(f);return !w?"D":f[w+"Name"]===name?"W":"L";}).join(" · ")||"—";
- const comparisons=[];for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){let l=0,d=0,r=0;for(const f of rows.filter(f=>[f.homeName,f.awayName].includes(names[i])&&[f.homeName,f.awayName].includes(names[j]))){const w=winningSideV16(f);if(!w)d++;else if(f[w+"Name"]===names[i])l++;else r++;}comparisons.push('<p>'+esc(names[i])+' vs '+esc(names[j])+'<br><strong>'+l+' wins · '+d+' draws · '+r+' wins</strong></p>');}
- el.innerHTML='<h3>Team form & head-to-head</h3><p class="muted">'+(all?"All competitions (team names matched)":"Current competition")+'</p>'+names.map(n=>'<p>'+esc(n)+': <strong>'+form(n)+'</strong></p>').join("")+comparisons.join("")+$btn("v16AllHistory",all?"This competition":"All competitions");
- wire("v16AllHistory",()=>teamStatsV16(!all));
+ if(cid!==teamStatsContext){teamStatsContext=cid;scope="current";teamStatsScope="current";}
+ if(scope!=="current"&&scope!=="all"&&!competitionById(scope))scope="current";
+ if(refresh)teamStatsCache.clear();
+ teamStatsScope=scope;const generation=++teamStatsGeneration;
+ const ids=scope==="current"?[cid]:scope==="all"?competitions.map(c=>c.id):[scope];
+ const openKeys=[...el.querySelectorAll("details[open]")].map(x=>x.dataset.tsKey);
+ try{
+  const sets=[];for(const id of ids){let raw;if(id===cid)raw=data;else {let entry=teamStatsCache.get(id);if(!entry||Date.now()-entry.at>120000){let request=teamStatsPending.get(id);if(!request){request=competitionDocRef(id).get().then(snap=>{const result={raw:snap.exists?snap.data():null,at:Date.now()};teamStatsCache.set(id,result);return result;}).finally(()=>teamStatsPending.delete(id));teamStatsPending.set(id,request);}entry=await request;}raw=entry.raw;}
+   if(raw)sets.push({raw,cid:id,label:competitionShortLabel(id)});
+  }
+  if(generation!==teamStatsGeneration||cid!==selectedCompetitionId)return;
+  el.innerHTML=teamStatsMarkupV161(sets,scope,openKeys);
+ }catch(err){if(generation!==teamStatsGeneration)return;el.innerHTML='<h3>Team form & head-to-head</h3><p class="muted">Unable to load complete match history. Try again.</p><button type="button" class="btn secondary" id="v161RefreshStats">Retry</button>';}
+ if(V("v161StatsScope"))V("v161StatsScope").onchange=e=>teamStatsV16(e.target.value);
+ wire("v161RefreshStats",()=>teamStatsV16(scope,true));
 }
 const realTV=renderBroadcastTV;
-renderBroadcastTV=function(){realTV();const filter=V("v16TVFilter")?.value||"",q=(V("v16TVSearch")?.value||"").toLowerCase();const list=V("tvList");if(!list)return;for(const item of list.querySelectorAll(".tv-item")){const f=data.fixtures.find(f=>String(f.id)===item.querySelector("[data-watch-fixture]")?.dataset.watchFixture);item.hidden=Boolean((filter&&broadcastRecord(f)?.status!==filter)||(q&&!item.textContent.toLowerCase().includes(q)));}};
+renderBroadcastTV=function(){realTV();const filter=V("v16TVFilter")?.value||"",q=(V("v16TVSearch")?.value||"").toLowerCase();const list=V("tvList");if(!list)return;for(const item of list.querySelectorAll(".tv-item")){const f=data.fixtures.find(f=>String(f.id)===item.querySelector("[data-watch-fixture]")?.dataset.watchFixture);item.hidden=Boolean((filter&&publicBroadcastRecord(f)?.status!==filter)||(q&&!item.textContent.toLowerCase().includes(q)));}};
 V("v16TVFilter")?.addEventListener("change",renderBroadcastTV);V("v16TVSearch")?.addEventListener("input",renderBroadcastTV);
+// Super Cup: qualification is an explicit admin action; fixtures have stable IDs.
+function superRank(raw){
+ const teams=raw?.teams||[],fs=(raw?.fixtures||[]).filter(f=>!isFinalFixture(f));
+ if(teams.length!==3||new Set(teams.map(t=>t.id)).size!==3)throw Error("The source league must contain exactly three distinct teams.");
+ if(!fs.length||!fs.every(f=>normalizedStatus(f)==="finished"&&hasScore(f)))throw Error("Finish all league-stage fixtures first.");
+ const r=new Map(teams.map(t=>[t.id,{id:t.id,name:t.name,pts:0,gf:0,gd:0,played:0}]));
+ for(const f of fs){const h=r.get(f.home),a=r.get(f.away);if(!h||!a||h===a)throw Error("Check the league fixture teams.");const x=Number(f.homeScore),y=Number(f.awayScore),w=winningSideV16(f);h.played++;a.played++;h.gf+=x;a.gf+=y;h.gd+=x-y;a.gd+=y-x;h.pts+=w==="home"?3:w==="away"?0:1;a.pts+=w==="away"?3:w==="home"?0:1;}
+ const ranks=[...r.values()].sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
+ if(ranks.some(x=>!x.played))throw Error("Every source team must have completed a league match.");
+ if(ranks.some((x,i)=>i&&x.pts===ranks[i-1].pts&&x.gd===ranks[i-1].gd&&x.gf===ranks[i-1].gf))throw Error("League rankings are tied on points, goal difference and goals scored. Resolve the official ranking before generating fixtures.");
+ return ranks;
+}
+function superWinner(raw){
+ const p=raw?.fixtures?.find(f=>f.superRound==="playoff"),side=p&&winningSideV16(p);return side?p[side]:"";
+}
+function superFinalReady(f,raw){return !f||f.superRound!=="final"||Boolean(superWinner(raw)&&f.away===superWinner(raw));}
+function superFinalHasActivity(f,raw){return normalizedStatus(f)!=="scheduled"&&normalizedStatus(f)!=="postponed"||hasScore(f)||Boolean(f.lineups?.home?.length||f.lineups?.away?.length||(raw.events||[]).some(e=>e.matchId===f.id));}
+function advanceSuperCup(raw,old=null){
+ const q=raw.settings?.superQualification;if(!q)return false;
+ const p=raw.fixtures.find(f=>f.superRound==="playoff"),f=raw.fixtures.find(f=>f.superRound==="final");
+ if(!p||!f||raw.fixtures.length!==2||p.home!==q.ranks[1].id||p.away!==q.ranks[2].id||f.home!==q.ranks[0].id)throw Error("Super Cup bracket is inconsistent. Restore its original participants before continuing.");
+ const expected=superWinner(raw)||"SUPER_PLAYOFF_WINNER";
+ if(f.away===expected)return false;
+ if(superFinalHasActivity(f,raw)||old?.fixtures?.some(x=>x.id===f.id&&superFinalHasActivity(x,old)))throw Error("Final already has lineups or activity. Review and clear the final lineups (if unplayed) before changing the playoff result.");
+ f.away=expected;return true;
+}
+function makeSuperFixtures(cid,ranks,rule){const base={date:"",time:"",venue:"De Anza High School",status:"scheduled",homeScore:null,awayScore:null,tieBreak:rule==="penalties"?"penalties":"extra_penalties",isFinal:false};return [{...base,id:cid+"-PLAYOFF",week:1,superRound:"playoff",home:ranks[1].id,away:ranks[2].id,isDecider:false},{...base,id:cid+"-FINAL",week:2,superRound:"final",home:ranks[0].id,away:"SUPER_PLAYOFF_WINNER",isDecider:true}];}
+let superSyncBusy=false;
+async function syncSuperWinner(cid){
+ if(superSyncBusy||savingV16||!isAdmin||window.ISSL_READ_ONLY||!cloudReady||cid!==selectedCompetitionId||!data.settings?.superQualification)return;
+ const f=data.fixtures.find(x=>x.superRound==="final");if(!f||f.away===(superWinner(data)||"SUPER_PLAYOFF_WINNER"))return;
+ superSyncBusy=true;
+ try{const ref=competitionDocRef(cid);await db.runTransaction(async tx=>{const sn=await tx.get(ref);if(!sn.exists)return;const raw=sn.data();if(advanceSuperCup(raw))tx.update(ref,{fixtures:raw.fixtures,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});});}catch(err){console.warn("Super Cup advancement requires review",err);}finally{superSyncBusy=false;}
+}
+async function generateSuperCup(sourceId){
+ const cid=selectedCompetitionId,c=competitionById(cid);
+ if(!isAdmin||!cloudReady||window.ISSL_READ_ONLY||c?.type!=="super_cup_playoff")throw Error("Select the Super Cup format and connect as admin.");
+ if(!sourceId||sourceId===cid)throw Error("Select the completed source league.");
+ if(!confirm("Create the two Super Cup fixtures using the final league standings? Existing match records will not be replaced."))return;
+ const ref=competitionDocRef(cid),source=competitionDocRef(sourceId);
+ await db.runTransaction(async tx=>{
+  const cfg=await tx.get(leagueConfigRef),src=await tx.get(source),cup=await tx.get(ref);
+  const cs=cfg.data()?.competitions||[],sc=cs.find(x=>x.id===sourceId),cc=cs.find(x=>x.id===cid);
+  if(!sc||!["league","league_final"].includes(sc.type)||cc?.type!=="super_cup_playoff"||!src.exists)throw Error("Select a recorded league competition.");
+  const raw=cup.exists?cup.data():emptyCompetitionData();
+  if(raw.fixtures?.length||raw.events?.length||raw.settings?.superQualification)throw Error("This cup already has fixtures or match records. Generation cannot replace them.");
+  const ranks=superRank(src.data()),sourceTeams=src.data().teams,teams=[...(raw.teams||[])];
+  for(const t of sourceTeams){const existing=teams.find(x=>x.id===t.id);if(existing&&existing.name!==t.name)throw Error("Team identity conflict: "+t.name+". Review cup teams first.");if(!existing)teams.push(t);}
+  if(teams.some(t=>!ranks.some(r=>r.id===t.id)))throw Error("Remove unused non-qualifying teams from the cup before generating.");
+  const fixtures=makeSuperFixtures(cid,ranks,cc.tieBreak);
+  const settings={...raw.settings,superQualification:{sourceId,sourceName:sc.fullName||sc.name,ranks,at:Date.now()}};
+  tx.set(ref,{...raw,teams,fixtures,settings,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ });flash();
+}
+function superBracketMarkup(){
+ const q=data.settings?.superQualification,p=data.fixtures.find(f=>f.superRound==="playoff"),f=data.fixtures.find(f=>f.superRound==="final");
+ if(!q||!p||!f)return '<h3>Super Cup</h3><p>League winner receives a bye. Second and third place play for the remaining final spot.</p><p class="muted">Awaiting qualification.</p>';
+ const match=(x,label)=>'<div class="super-match"><small>'+label+'</small><strong>'+esc(teamName(x.home))+' '+(hasScore(x)?esc(resultTextV16(x)):'vs')+' '+esc(teamName(x.away))+'</strong><span>'+esc([x.date,x.time].filter(Boolean).join(" · ")||"Schedule TBA")+' · '+esc(matchStatusV16(x))+'</span></div>';
+ return '<h3>Super Cup bracket</h3><p class="muted">Qualified from '+esc(q.sourceName)+'</p><div class="super-ranks">'+q.ranks.map((r,i)=>'<div><strong>'+["1st · Final bye","2nd · Playoff","3rd · Playoff"][i]+'</strong><span>'+esc(r.name)+'</span></div>').join("")+'</div>'+match(p,"MATCH 1 · PLAYOFF")+'<div class="super-arrow">↓ Playoff winner advances</div>'+match(f,"MATCH 2 · FINAL")+'<div class="super-champion">🏆 Champion: '+esc(championshipV16())+'</div>';
+}
+let superAdminKey="";
+function renderSuperCup(){
+ const c=competitionById(selectedCompetitionId),show=c?.type==="super_cup_playoff";
+ for(const id of ["superHome","superOverview"]){const el=V(id);if(el){el.hidden=!show;el.innerHTML=show?superBracketMarkup():"";}}
+ const el=V("superAdmin");if(!el)return;
+ const key=JSON.stringify([selectedCompetitionId,show,isAdmin,cloudReady,data.settings?.superQualification,data.fixtures.length,competitions.map(x=>[x.id,x.name,x.type])]);
+ if(key===superAdminKey)return;superAdminKey=key;el.hidden=!show||!isAdmin;if(el.hidden){el.innerHTML="";return;}
+ const q=data.settings?.superQualification;
+ el.innerHTML='<h3>Super Cup qualification</h3>'+(q?'<p>Qualified from '+esc(q.sourceName)+'. Edit dates, kickoff and venue in Fixture Manager. Register the cup player squads and save lineups before kickoff.</p>'+$btn("superSync","Sync confirmed playoff winner"):'<p>Select the completed league to automatically seed the two fixtures. Existing cup records cannot be overwritten.</p><label>Source league<select id="superSource"><option value="">Choose league</option>'+competitions.filter(x=>x.id!==c.id&&["league","league_final"].includes(x.type)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.fullName||x.name)+'</option>').join("")+'</select></label>'+$btn("superGenerate","Generate Super Cup fixtures","success"));
+ wire("superGenerate",()=>generateSuperCup(V("superSource").value));wire("superSync",async()=>{if(!isAdmin||!cloudReady)throw Error("Connect as admin first.");const ref=competitionDocRef(selectedCompetitionId);await db.runTransaction(async tx=>{const sn=await tx.get(ref);if(!sn.exists)throw Error("Cup unavailable.");const raw=sn.data();if(advanceSuperCup(raw))tx.update(ref,{fixtures:raw.fixtures,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});});flash();});
+}
 function renderV16(){
- renderCompetitionEditorV16();renderAwardsEditorV16();renderDisciplineV16();
+ renderCompetitionEditorV16();renderSuperCup();renderAwardsEditorV16();renderDisciplineV16();
  const h=V("v16Audit");if(h&&isAdmin)h.innerHTML='<h3>Website editing history</h3><div class="v16-history">'+(data.settings?.adminHistory||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.action)+' '+esc(x.collection)+' '+esc(x.id)+'</p>').join("")+'</div><p class="muted">Recent website changes only; watch actions are recorded as match events.</p>';
  const htable=document.querySelector(".home-standings");if(htable)htable.style.display=usesStandings()?"":"none";
  if(!usesStandings()||["league_final","group_knockout"].includes(competitionById(selectedCompetitionId)?.type)){V("kpiLeader").textContent=championshipV16();const det=V("competitionDetailContent")?.querySelector(".competition-detail-panel");if(det&&!usesStandings())det.innerHTML='<h4>Champion</h4><p>'+esc(championshipV16())+'</p>';}
@@ -2767,6 +2910,7 @@ async function restoreBackupV16(){
 let teamEditKey="";
 function renderTeamEditorV16(){const el=V("v16TeamEditor");if(!el)return;if(!isAdmin){el.innerHTML="";teamEditKey="";return;}const key=JSON.stringify([selectedCompetitionId,data.teams]);if(key===teamEditKey)return;teamEditKey=key;el.innerHTML='<div class="v16-tools"><h3>Competition teams</h3><label>Team<select id="v16TeamPick"><option value="">Add new team</option>'+opts(data.teams.map(t=>[t.id,t.name]),"")+'</select></label><label>Name<input id="v16TeamName" maxlength="80"></label><div class="v16-inline">'+$btn("v16TeamSave","Save team")+$btn("v16TeamRemove","Remove unused team","danger")+'</div></div>';V("v16TeamPick").onchange=()=>{V("v16TeamName").value=team(V("v16TeamPick").value)?.name||"";};wire("v16TeamSave",async()=>{const id=V("v16TeamPick").value,name=V("v16TeamName").value.trim();if(!name||/[<>&"']/ .test(name))throw Error("Use a plain team name.");if(data.teams.some(t=>t.id!==id&&t.name.toLowerCase()===name.toLowerCase()))throw Error("Team name already exists.");if(id){if(data.fixtures.some(f=>[f.home,f.away].includes(id)&&normalizedStatus(f)!=="scheduled"))throw Error("Historical team name protected.");team(id).name=name;}else data.teams.push({id:"T-"+crypto.randomUUID(),name,color:"#1d4ed8"});await save();render();});wire("v16TeamRemove",async()=>{const id=V("v16TeamPick").value;if(!id||data.fixtures.some(f=>[f.home,f.away].includes(id))||data.players.some(p=>p.teamId===id)||data.events.some(e=>e.teamId===id))throw Error("Only unused teams can be removed.");if(!confirm("Remove unused team?"))return;data.teams=data.teams.filter(t=>t.id!==id);await save();render();});}
 initBroadcastUI();
+setInterval(()=>{if(broadcastReady)renderBroadcastTV();},60000);
 render();
 updateAuthUI();
 startMediaData();

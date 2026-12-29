@@ -120,3 +120,10 @@ Note: This is a non-destructive frontend update. Existing Firestore data is not 
 - Added a permanent Live TV tab to the primary navigation, including the mobile bottom bar.
 
 - Home Watch button now expands to full width, uses red for live, blue for scheduled and navy for latest replay, and shows the linked fixture teams and kickoff details. Opens the selected embedded video; hides if no broadcasts are linked.
+
+## Version 1.6 (consolidated competition formats)
+- Includes the previous 1.6.1 team form/head-to-head presentation and past stream classification fixes.
+- New Super Cup 3-team playoff: qualifying ranks from a completed league, stable playoff/final fixture IDs, automatic final promotion on website save and admin reconciliation after existing watch updates, champion display and separate cup records.
+- Existing single-match Super Cup type is preserved for historical competitions.
+- All existing competition formats remain available; knockout and group + knockout use manual fixture scheduling.
+- Fresh service worker cache key; visible version stays 1.6.

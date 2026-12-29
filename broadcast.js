@@ -23,6 +23,23 @@ function broadcastRecord(f){
   const r=broadcastRecords.get(String(f?.id));
   return r && /^[\w-]{11}$/.test(r.videoId||'') && Object.hasOwn(broadcastStates,r.status)?r:null;
 }
+// Presentation status is derived without changing the saved YouTube record.
+function broadcastPresentationStatus(f, saved, now=new Date()){
+  const status=normalizedStatus(f);
+  if(status==="finished"||saved==="replay")return "replay";
+  if(["cancelled","postponed","abandoned"].includes(status))return "past";
+  const date=toDateInputValue(f?.date||""),time=toTimeInputValue(f?.time||"");
+  // Fixtures are scheduled in league local time, not the viewer's time zone.
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now).map(x=>[x.type,x.value]));
+  const today=parts.year+"-"+parts.month+"-"+parts.day;
+  const localNow=today+"T"+parts.hour+":"+parts.minute;
+  const future=Boolean(date&&(date>today||(date===today&&time&&date+"T"+time>=localNow)));
+  if(saved==="live"&&(["live","paused","halftime"].includes(status)||status==="scheduled"&&date===today))return "live";
+  if(saved==="scheduled"&&status==="scheduled"&&future)return "scheduled";
+  return "past";
+}
+const broadcastPublicLabels={...broadcastStates,past:"View linked broadcast"};
+function publicBroadcastRecord(f){const r=broadcastRecord(f);return r?{...r,status:broadcastPresentationStatus(f,r.status)}:null;}
 function overlayUrl(cid, fid){
   const u=new URL('scoreboard.html',location.href);
   u.searchParams.set('competition',cid);u.searchParams.set('fixture',fid);return u.href;
@@ -45,7 +62,7 @@ function startBroadcasts(cid){
   });
 }
 function broadcastButton(f){
-  const r=broadcastRecord(f);return r?'<button type="button" class="btn broadcast-watch" data-watch-fixture="'+escapeHtml(f.id)+'">'+broadcastStates[r.status]+'</button>':'';
+  const r=publicBroadcastRecord(f);return r?'<button type="button" class="btn broadcast-watch" data-watch-fixture="'+escapeHtml(f.id)+'">'+broadcastPublicLabels[r.status]+'</button>':'';
 }
 function renderBroadcastAdmin(){
   const f=selectedControlMatch(), key=f?selectedCompetitionId+'|'+f.id:'';
@@ -89,7 +106,7 @@ async function saveBroadcast(remove=false){
 // Display-only: status is the admin's saved broadcast status, not the match clock.
 function renderHomeBroadcast(f){
   const panel=B('homeBroadcast'), button=B('homeBroadcastButton');
-  const record=f&&broadcastRecord(f);
+  const record=f&&publicBroadcastRecord(f);
   panel.hidden=!record;
   if(!record){
     delete button.dataset.watchFixture;
@@ -114,14 +131,14 @@ function renderHomeBroadcast(f){
 function renderBroadcastTV(){
   const list=B('tvList');if(!list)return;
   const linked=sortedFixtures().filter(f=>broadcastRecord(f));
-  const rank={live:0,scheduled:1,replay:2};
-  linked.sort((a,b)=>rank[broadcastRecord(a).status]-rank[broadcastRecord(b).status]||(broadcastRecord(a).status==='replay'?fixtureChronologicalTime(b)-fixtureChronologicalTime(a):0));
+  const rank={live:0,scheduled:1,replay:2,past:3};
+  linked.sort((a,b)=>rank[publicBroadcastRecord(a).status]-rank[publicBroadcastRecord(b).status]||(["replay","past"].includes(publicBroadcastRecord(a).status)?fixtureChronologicalTime(b)-fixtureChronologicalTime(a):fixtureChronologicalTime(a)-fixtureChronologicalTime(b)));
   B('tvCompetition').textContent=competitionShortLabel();
   list.innerHTML=linked.map(f=>{
-    const r=broadcastRecord(f);
+    const r=publicBroadcastRecord(f);
     return '<article class="tv-item"><div><strong>'+escapeHtml(teamName(f.home))+' vs '+escapeHtml(teamName(f.away))+'</strong><div class="muted">'+escapeHtml([f.date,f.time].filter(Boolean).join(' · '))+'</div></div>'+broadcastButton(f)+'</article>';
   }).join('')||'<p class="muted">'+(broadcastReady?'No broadcasts linked in this competition.':'Loading broadcasts…')+'</p>';
-  renderHomeBroadcast(linked[0]);
+  renderHomeBroadcast(linked.find(f=>["live","scheduled"].includes(publicBroadcastRecord(f).status)));
   const current=linked.find(f=>String(f.id)===broadcastPlaying);
   if(!current){broadcastPlaying='';B('tvPlayer').replaceChildren();return;}
   const r=broadcastRecord(current), player=B('tvPlayer');

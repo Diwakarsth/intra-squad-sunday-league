@@ -769,8 +769,23 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 #homeBroadcastButton:focus-visible{outline:3px solid #0b2542;outline-offset:3px}
 #broadcastAdmin input{width:100%;min-width:0}
 #broadcastAdmin .control-actions{margin-top:10px}
-.social-links{display:flex;gap:12px}.instagram-follow a.youtube-social{background:#d71920!important}.v16-tools{display:grid;gap:10px}.v16-tools label{display:block}.v16-tools input,.v16-tools select{width:100%}.v16-info{padding:10px;border-radius:8px;background:#e8f0fa;color:#09294e;margin:8px 0}.v16-inline{display:flex;flex-wrap:wrap;gap:8px}.v16-inline button{flex:1;min-width:110px}.v16-history{max-height:350px;overflow:auto}.v16-tools button:disabled{opacity:.5}</style>
-</head>
+.social-links{display:flex;gap:12px}.instagram-follow a.youtube-social{background:#d71920!important}.v16-tools{display:grid;gap:10px}.v16-tools label{display:block}.v16-tools input,.v16-tools select{width:100%}.v16-info{padding:10px;border-radius:8px;background:#e8f0fa;color:#09294e;margin:8px 0}.v16-inline{display:flex;flex-wrap:wrap;gap:8px}.v16-inline button{flex:1;min-width:110px}.v16-history{max-height:350px;overflow:auto}.v16-tools button:disabled{opacity:.5}
+#v16TeamStats{padding:clamp(14px,3vw,24px)}
+#v16TeamStats h3{margin:0 0 12px}#v16TeamStats h4{margin:18px 0 8px;color:#102e4b}
+.ts-filter{display:flex;align-items:end;gap:10px}.ts-filter label{flex:1;min-width:0}.ts-filter select{width:100%;min-width:0}.ts-filter button{flex:0 0 auto}
+.ts-caption{font-size:.83rem;margin:4px 0 10px}
+.ts-form-list{display:grid;gap:8px}.ts-form-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #dce5ee}
+.ts-team{display:flex;align-items:center;gap:9px;min-width:0;flex:1}.ts-team strong{font-size:.94rem;overflow-wrap:anywhere}
+.ts-logo{display:inline-flex;width:34px;height:34px;object-fit:contain;flex-shrink:0;align-items:center;justify-content:center;background:#f3f6fa;border-radius:7px}.ts-initial{font-size:11px;font-weight:800;color:#153c64}
+.ts-badges{display:flex;gap:4px;flex-shrink:0}.ts-form{display:flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:6px;color:#fff;font-weight:800;font-size:13px}.ts-form.win{background:#15803d}.ts-form.draw{background:#64748b}.ts-form.loss{background:#b91c1c}
+.ts-pair{border:1px solid #dce5ee;background:#f9fbfd;border-radius:12px;padding:12px;margin:10px 0}.ts-pair summary{display:block;cursor:pointer;list-style:none}.ts-pair summary::-webkit-details-marker{display:none}
+.ts-pair-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;font-size:.88rem;font-weight:800;color:#102e4b}.ts-pair-teams>span:not(.ts-vs){display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;line-height:1.2}.ts-vs{color:#64748b}
+.ts-score-label{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;text-align:center;font-weight:800;font-size:.85rem;margin:10px 0 6px;color:#475569}.ts-score-label span:first-child{color:#1d4ed8}.ts-score-label span:last-child{color:#a16207}
+.ts-bar{height:9px;display:flex;overflow:hidden;border-radius:10px;background:#e2e8f0}.ts-bar span:nth-child(1){background:#2563eb}.ts-bar span:nth-child(2){background:#94a3b8}.ts-bar span:nth-child(3){background:#d97706}
+.ts-expand{text-align:center;color:#1d4b80;font-size:.81rem;font-weight:700;margin-top:9px}.ts-results{border-top:1px solid #dce5ee;margin-top:11px}.ts-result{display:grid;gap:4px;padding:9px 0;border-bottom:1px solid #dce5ee;text-align:center}.ts-result strong{font-size:.86rem;line-height:1.45;color:#102e4b}.ts-result strong span{font-variant-numeric:tabular-nums;white-space:nowrap;color:#000}.ts-result small{font-size:.73rem;color:#52667f}
+@media(max-width:390px){.ts-form-row{gap:5px}.ts-badges{gap:3px}.ts-form{width:22px;height:24px}.ts-logo{width:29px;height:29px}.ts-team{gap:5px}.ts-team strong{font-size:.82rem}}
+</style>
+<style>.super-bracket{margin:12px 0;padding:18px}.super-bracket[hidden],#superAdmin[hidden]{display:none!important}.super-ranks{display:grid;gap:7px;margin:12px 0}.super-ranks>div,.super-match{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #b8d5e7;border-radius:12px;background:#eef6fc;color:#112f4d}.super-match small{font-weight:800;color:#1e5790}.super-match span{font-size:.85em}.super-arrow{text-align:center;padding:10px;font-weight:700}.super-champion{margin-top:12px;padding:14px;background:#165b37;color:white;border-radius:10px;font-weight:bold}</style></head>
 <body>
 <div class="app">
   <header>
@@ -846,7 +861,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
         <h2 id="homeCompetitionTitle" tabindex="0" role="link">Intra Squad Sunday League — Season 1 • League</h2>
         <p id="homeCompetitionMeta">Live scores, fixtures, standings, team sheets and player statistics.</p>
       </div>
-      <div class="home-dashboard">
+      <div id="superHome" class="card super-bracket" hidden></div><div class="home-dashboard">
         <div class="card">
           <div class="home-card-title"><h3><span class="home-card-icon"><svg class="neutral-calendar" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/></svg></span> Upcoming Fixtures</h3></div>
           <div id="nextFixture" class="upcoming-fixtures">Upcoming fixtures loading…</div>
@@ -871,7 +886,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     <section id="competitions">
       <div class="section-heading"><div><h2>Competitions</h2><div class="muted">Seasons, league competitions and standalone tournaments.</div></div></div>
       <div id="competitionsCatalog" class="competition-catalog"></div>
-      <button type="button" class="btn secondary" id="backCompetitionCatalog" hidden>← All competitions</button><div id="competitionOverviewCard" class="card competition-overview-card"></div><div id="competitionDetailContent" class="competition-detail-content"></div>
+      <button type="button" class="btn secondary" id="backCompetitionCatalog" hidden>← All competitions</button><div id="competitionOverviewCard" class="card competition-overview-card"></div><div id="superOverview" class="card super-bracket" hidden></div><div id="competitionDetailContent" class="competition-detail-content"></div>
     </section>
 
     <section id="fixtures">
@@ -924,7 +939,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     </section>
 
 
-    <section id="live-tv"><div class="card"><h2>Live TV</h2><div id="tvCompetition" class="muted"></div><div id="tvPlayer"></div><div class="row"><label>Filter<select id="v16TVFilter"><option value="">All broadcasts</option><option value="live">Live</option><option value="scheduled">Upcoming</option><option value="replay">Replays</option></select></label><label>Search<input id="v16TVSearch" placeholder="Team or date"></label></div><div id="tvList"></div><p class="muted">Broadcast status is set by the league admin. If playback is unavailable, open the video on YouTube.</p></div></section>
+    <section id="live-tv"><div class="card"><h2>Live TV</h2><div id="tvCompetition" class="muted"></div><div id="tvPlayer"></div><div class="row"><label>Filter<select id="v16TVFilter"><option value="">All broadcasts</option><option value="live">Live</option><option value="scheduled">Upcoming</option><option value="replay">Replays</option><option value="past">Other linked broadcasts</option></select></label><label>Search<input id="v16TVSearch" placeholder="Team or date"></label></div><div id="tvList"></div><p class="muted">Completed fixtures are shown as replays. Live status is set by the league admin. Recording availability depends on YouTube.</p></div></section>
     <section id="more">
       <div class="card">
         <h2>More</h2>
@@ -1010,11 +1025,11 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
           <div class="muted">Create a future season or tournament without changing the website code. It starts empty so you can add players and fixtures here.</div>
           <form id="createCompetitionForm" style="margin-top:10px">
             <div class="row"><label>Name<input id="newCompetitionName" placeholder="Example: Tihar Cup 2026" required></label><label>Group<input id="newCompetitionGroup" placeholder="Example: Other Tournaments"></label></div>
-            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup">Super Cup</option><option value="special">Special / Other</option><option value="single">Single match</option><option value="knockout">Knockout</option><option value="group_knockout">Group + Knockout</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
+            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup_playoff">Super Cup – 3-Team Playoff</option><option value="super_cup">Super Cup (legacy single match)</option><option value="special">Special / Custom</option><option value="single">Single match</option><option value="knockout">Knockout</option><option value="group_knockout">Group + Knockout</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
             <button class="btn secondary" type="submit">Create Competition</button>
           </form>
         </div>
-        <div id="v16TeamEditor" class="admin-subsection"></div><div id="v16CompetitionEditor" class="admin-subsection"></div><div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
+        <div id="v16TeamEditor" class="admin-subsection"></div><div id="v16CompetitionEditor" class="admin-subsection"></div><div id="superAdmin" class="admin-subsection" hidden></div><div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
       </div>
 
       <div class="card control-center">
@@ -1285,9 +1300,9 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="firebase-environment.js?v=1.6"></script>
-<script src="broadcast.js?v=1.6"></script>
-<script src="app.js?v=1.6"></script>
+<script src="firebase-environment.js?v=1.6-supercup"></script>
+<script src="broadcast.js?v=1.6-supercup"></script>
+<script src="app.js?v=1.6-supercup"></script>
 
 </body>
 </html>

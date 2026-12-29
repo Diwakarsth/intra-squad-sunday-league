@@ -1,5 +1,6 @@
-# ISSL 1.6 — release candidate deployment checklist
+# ISSL 1.6 — consolidated release deployment checklist
 
+For the new tournament format, see SUPER-CUP-SETUP.md. The package includes the 1.6.1 display corrections and the new Super Cup bracket.
 This package is built from the saved 1.5 Home-Watch website. It has not been connected to or tested against the live Firebase database. No production records were changed. The old Watch7 1.6 APK is not included or modified.
 
 ## Before the single Netlify deployment

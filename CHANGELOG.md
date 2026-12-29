@@ -118,3 +118,5 @@ Note: This is a non-destructive frontend update. Existing Firestore data is not 
 - Preserved original fixture, event and roster management and Firebase settings. No migration.
 
 - Added a permanent Live TV tab to the primary navigation, including the mobile bottom bar.
+
+- Home Watch button now expands to full width, uses red for live, blue for scheduled and navy for latest replay, and shows the linked fixture teams and kickoff details. Opens the selected embedded video; hides if no broadcasts are linked.

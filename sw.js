@@ -1,4 +1,4 @@
-const C="issl-v1.5-live-tv-nav-20261219";
+const C="issl-v1.6-20261228";
 const ASSETS=[
   "./","./index.html","./app.js","./broadcast.js","./firebase-environment.js","./scoreboard.html","./version.json","./manifest.json","./icon.svg","./league-logo.png",
   "./app-icon-192.png","./app-icon-512.png","./app-icon-1024.png","./favicon-64.png","./Momo Strikers Logo.png","./Momo Strikers Jersey.png",

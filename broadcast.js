@@ -86,6 +86,31 @@ async function saveBroadcast(remove=false){
   }catch(e){if(key===broadcastEditKey)B('broadcastMessage').textContent='Unable to save: '+e.message}
   finally{broadcastSaving=false;renderBroadcastAdmin();}
 }
+// Display-only: status is the admin's saved broadcast status, not the match clock.
+function renderHomeBroadcast(f){
+  const panel=B('homeBroadcast'), button=B('homeBroadcastButton');
+  const record=f&&broadcastRecord(f);
+  panel.hidden=!record;
+  if(!record){
+    delete button.dataset.watchFixture;
+    delete button.dataset.broadcastStatus;
+    B('homeBroadcastTitle').textContent='';
+    B('homeBroadcastTeams').textContent='';
+    B('homeBroadcastDetails').textContent='';
+    return;
+  }
+  button.dataset.watchFixture=String(f.id);
+  button.dataset.broadcastStatus=record.status;
+  B('homeBroadcastTitle').textContent={
+    live:'● WATCH LIVE',
+    scheduled:'▶ Upcoming Live Stream',
+    replay:'▶ Watch Match Replays'
+  }[record.status];
+  B('homeBroadcastTeams').textContent=teamName(f.home)+' vs '+teamName(f.away);
+  B('homeBroadcastDetails').textContent=[
+    f.date,f.time,record.status==='replay'?'Latest linked replay':''
+  ].filter(Boolean).join(' • ');
+}
 function renderBroadcastTV(){
   const list=B('tvList');if(!list)return;
   const linked=sortedFixtures().filter(f=>broadcastRecord(f));
@@ -96,9 +121,7 @@ function renderBroadcastTV(){
     const r=broadcastRecord(f);
     return '<article class="tv-item"><div><strong>'+escapeHtml(teamName(f.home))+' vs '+escapeHtml(teamName(f.away))+'</strong><div class="muted">'+escapeHtml([f.date,f.time].filter(Boolean).join(' · '))+'</div></div>'+broadcastButton(f)+'</article>';
   }).join('')||'<p class="muted">'+(broadcastReady?'No broadcasts linked in this competition.':'Loading broadcasts…')+'</p>';
-  B('homeBroadcast').hidden=!linked.length;
-  const featured=linked[0];
-  if(featured){B('homeBroadcastButton').textContent=broadcastStates[broadcastRecord(featured).status]+' · Live TV';B('homeBroadcastButton').dataset.watchFixture=String(featured.id);}
+  renderHomeBroadcast(linked[0]);
   const current=linked.find(f=>String(f.id)===broadcastPlaying);
   if(!current){broadcastPlaying='';B('tvPlayer').replaceChildren();return;}
   const r=broadcastRecord(current), player=B('tvPlayer');

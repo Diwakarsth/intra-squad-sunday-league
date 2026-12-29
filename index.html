@@ -757,9 +757,19 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 #tvPlayer a{display:inline-block;margin:10px 0;color:var(--blue)}
 #tvPlayer:empty{display:none}
 #broadcastAdmin[hidden],#homeBroadcast[hidden]{display:none!important}
+#homeBroadcast{padding:10px;margin-bottom:12px}
+#homeBroadcastButton{width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;white-space:normal;padding:14px 12px;overflow-wrap:anywhere}
+#homeBroadcastButton[data-broadcast-status="live"]{background:#b91c1c!important;box-shadow:0 5px 14px #b91c1c26}
+#homeBroadcastButton[data-broadcast-status="scheduled"]{background:#1d4ed8!important}
+#homeBroadcastButton[data-broadcast-status="replay"]{background:#0b2542!important;box-shadow:none}
+#homeBroadcastTitle{font-size:clamp(17px,4.5vw,22px);font-weight:900;line-height:1.2}
+#homeBroadcastTeams{font-size:clamp(14px,3.5vw,17px);font-weight:700;line-height:1.3}
+#homeBroadcastDetails{font-size:13px;font-weight:500;line-height:1.3}
+#homeBroadcastDetails:empty{display:none}
+#homeBroadcastButton:focus-visible{outline:3px solid #0b2542;outline-offset:3px}
 #broadcastAdmin input{width:100%;min-width:0}
 #broadcastAdmin .control-actions{margin-top:10px}
-</style>
+.social-links{display:flex;gap:12px}.instagram-follow a.youtube-social{background:#d71920!important}.v16-tools{display:grid;gap:10px}.v16-tools label{display:block}.v16-tools input,.v16-tools select{width:100%}.v16-info{padding:10px;border-radius:8px;background:#e8f0fa;color:#09294e;margin:8px 0}.v16-inline{display:flex;flex-wrap:wrap;gap:8px}.v16-inline button{flex:1;min-width:110px}.v16-history{max-height:350px;overflow:auto}.v16-tools button:disabled{opacity:.5}</style>
 </head>
 <body>
 <div class="app">
@@ -800,7 +810,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
   <div class="visual-banner" aria-label="Intra Squad Sunday League banner"><div class="banner-mountains"></div><img src="league-logo.png" alt="League crest"><div class="banner-title"><strong>INTRA SQUAD</strong><b>SUNDAY LEAGUE</b><span>Football • Friendship • Community</span></div></div>
   <main>
     <section id="home" class="active">
-<div id="homeBroadcast" class="card" hidden><button id="homeBroadcastButton" class="btn" type="button">Live TV</button></div>
+<div id="homeBroadcast" class="card" hidden><button id="homeBroadcastButton" class="btn" type="button"><span id="homeBroadcastTitle"></span><span id="homeBroadcastTeams"></span><span id="homeBroadcastDetails"></span></button></div>
       <div id="liveMatchPanel" class="card live-panel">
         <div class="live-head"><span id="liveStatusBadge" class="live-badge"><span class="live-dot"></span><span id="liveStatusLabel">LIVE</span></span><span id="liveMatchWeek" class="muted"></span></div>
         <div class="live-scoreboard">
@@ -855,7 +865,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
         </div>
       </div>
       <div class="home-gallery-preview card"><div class="home-card-title"><h3>▧ Gallery</h3><button class="text-link" type="button" data-open-tab="gallery">View Gallery →</button></div><div class="home-gallery-thumbnails"><img src="Momo Strikers Jersey.png" alt="MoMo Strikers jersey"><img src="Jhyap Warriors Jersey.png" alt="Jhyap Warriors jersey"><img src="No Stamina Hustlers Jersey.png" alt="No Stamina Hustlers jersey"><img src="league-logo.png" alt="League crest"></div></div>
-      <div class="instagram-follow"><strong>Follow Us</strong><a href="https://www.instagram.com/hamro_sundayleague/" target="_blank" rel="noopener noreferrer" aria-label="Visit our Instagram profile" title="Instagram"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div>
+      <div class="instagram-follow"><strong>Follow Us</strong><div class="social-links"><a href="https://www.instagram.com/hamro_sundayleague/" target="_blank" rel="noopener noreferrer" aria-label="Visit our Instagram profile" title="Instagram"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a><a class="youtube-social" href="https://youtube.com/@sundayleague-2026?si=M3iBse9-IbCl5oB0" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4" fill="white" stroke="none"/><path d="M10 8 L16 12 L10 16 Z" fill="#d71920" stroke="none"/></svg></a></div></div>
     </section>
 
     <section id="competitions">
@@ -885,7 +895,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     </section>
 
     <section id="teams">
-      <div class="context-page-title"><span id="teamsCompetitionName"></span></div><div id="teamCards" class="grid"></div>
+      <div class="context-page-title"><span id="teamsCompetitionName"></span></div><div id="v16TeamStats" class="card"></div><div id="teamCards" class="grid"></div>
     </section>
 
     <section id="top-scorers">
@@ -909,12 +919,12 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
       <div class="card">
         <h2>Season Awards</h2>
         <div class="muted" style="margin-bottom:12px">Awards update automatically from recorded league events. Final winners can be confirmed when the season ends.</div>
-        <div id="awardGrid" class="award-grid"></div>
+        <div id="awardGrid" class="award-grid"></div><div id="v16Awards"></div>
       </div>
     </section>
 
 
-    <section id="live-tv"><div class="card"><h2>Live TV</h2><div id="tvCompetition" class="muted"></div><div id="tvPlayer"></div><div id="tvList"></div><p class="muted">Broadcast status is set by the league admin. If playback is unavailable, open the video on YouTube.</p></div></section>
+    <section id="live-tv"><div class="card"><h2>Live TV</h2><div id="tvCompetition" class="muted"></div><div id="tvPlayer"></div><div class="row"><label>Filter<select id="v16TVFilter"><option value="">All broadcasts</option><option value="live">Live</option><option value="scheduled">Upcoming</option><option value="replay">Replays</option></select></label><label>Search<input id="v16TVSearch" placeholder="Team or date"></label></div><div id="tvList"></div><p class="muted">Broadcast status is set by the league admin. If playback is unavailable, open the video on YouTube.</p></div></section>
     <section id="more">
       <div class="card">
         <h2>More</h2>
@@ -945,7 +955,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
           <label>Match<select id="galleryMatchFilter"><option value="">All matches</option></select></label>
         </div>
         <div id="galleryContent"></div>
-        <div class="instagram-follow"><strong>Follow Us</strong><a href="https://www.instagram.com/hamro_sundayleague/" target="_blank" rel="noopener noreferrer" aria-label="Visit our Instagram profile" title="Instagram"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div>
+        <div class="instagram-follow"><strong>Follow Us</strong><div class="social-links"><a href="https://www.instagram.com/hamro_sundayleague/" target="_blank" rel="noopener noreferrer" aria-label="Visit our Instagram profile" title="Instagram"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a><a class="youtube-social" href="https://youtube.com/@sundayleague-2026?si=M3iBse9-IbCl5oB0" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4" fill="white" stroke="none"/><path d="M10 8 L16 12 L10 16 Z" fill="#d71920" stroke="none"/></svg></a></div></div>
       </div>
 
       <div id="galleryAdminPanel" class="card gallery-admin-panel admin-hidden">
@@ -1000,11 +1010,11 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
           <div class="muted">Create a future season or tournament without changing the website code. It starts empty so you can add players and fixtures here.</div>
           <form id="createCompetitionForm" style="margin-top:10px">
             <div class="row"><label>Name<input id="newCompetitionName" placeholder="Example: Tihar Cup 2026" required></label><label>Group<input id="newCompetitionGroup" placeholder="Example: Other Tournaments"></label></div>
-            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup">Super Cup</option><option value="special">Special / Other</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
+            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup">Super Cup</option><option value="special">Special / Other</option><option value="single">Single match</option><option value="knockout">Knockout</option><option value="group_knockout">Group + Knockout</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
             <button class="btn secondary" type="submit">Create Competition</button>
           </form>
         </div>
-        <div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
+        <div id="v16TeamEditor" class="admin-subsection"></div><div id="v16CompetitionEditor" class="admin-subsection"></div><div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
       </div>
 
       <div class="card control-center">
@@ -1035,7 +1045,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
           <button id="resetCompletedMatchBtn" class="btn danger" type="button">Reset Completed Match</button>
         </div>
 
-        <div id="broadcastAdmin" class="admin-subsection" hidden>
+        <div id="v16MatchTools" class="admin-subsection"></div><div id="broadcastAdmin" class="admin-subsection" hidden>
           <h3>YouTube Broadcast</h3>
           <label>YouTube viewing link<input id="broadcastUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></label>
           <label>Broadcast status<select id="broadcastStatus"><option value="scheduled">Scheduled</option><option value="live">Live</option><option value="replay">Replay</option></select></label>
@@ -1198,16 +1208,16 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
             <label>Date<input id="fixtureManageDate" type="date"></label>
             <label>Time<input id="fixtureManageTime" type="time"></label>
           </div>
-          <label>Venue<input id="fixtureManageVenue" value="De Anza High School"></label>
+          <label>Venue<input id="fixtureManageVenue" value="De Anza High School"></label><label>Referee / official<input id="v16Referee" maxlength="80"></label><label><input type="checkbox" id="v16Decider"> Championship-deciding match</label>
           <div class="competition-admin-actions"><button class="btn" type="submit">Save Fixture</button><button id="deleteManagedFixtureBtn" class="btn danger" type="button">Delete Selected Fixture</button></div>
         </form>
       </div>
 
-      <div id="notice" class="notice" style="margin-top:12px">Saved.</div>
+      <div class="card" id="v16Discipline"></div><div class="card" id="v16Audit"></div><div id="notice" class="notice" style="margin-top:12px">Saved.</div>
     </section>
   </main>
 
-  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.5</footer>
+  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.6</footer>
 </div>
 
 
@@ -1241,7 +1251,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
-  window.ISSL_APP_VERSION = "1.5";
+  window.ISSL_APP_VERSION = "1.6";
   // Keep installed PWAs/phones and desktop browsers on the same deployed release.
   (async()=>{
     try{
@@ -1275,9 +1285,9 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="firebase-environment.js?v=1.5"></script>
-<script src="broadcast.js?v=1.5"></script>
-<script src="app.js?v=1.5-live-tv-nav"></script>
+<script src="firebase-environment.js?v=1.6"></script>
+<script src="broadcast.js?v=1.6"></script>
+<script src="app.js?v=1.6"></script>
 
 </body>
 </html>

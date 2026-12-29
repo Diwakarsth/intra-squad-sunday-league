@@ -1,17 +1,34 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /league/{document=**} {
+    function admin() { return request.auth != null && request.auth.token.email == "admin@intrasquadleague.com"; }
+    match /league/{leagueId} {
       allow read: if true;
-      allow write: if request.auth != null
-        && request.auth.token.email == "admin@intrasquadleague.com";
+      allow write: if admin();
+      match /broadcasts/{broadcastId} {
+        allow read: if true;
+        allow write: if admin();
+      }
+      match /fanPolls/{pollId} {
+        allow read: if true;
+        allow write: if admin();
+        match /votes/{voteId} {
+          function poll() { return get(/databases/$(database)/documents/league/$(leagueId)/fanPolls/$(pollId)).data; }
+          allow read: if admin() || (request.auth != null && resource.data.uid == request.auth.uid);
+          allow create: if admin() || (request.auth != null && request.auth.token.email_verified == true
+            && request.resource.data.keys().hasOnly(['choice','round','uid'])
+            && request.resource.data.uid == request.auth.uid
+            && voteId == poll().round + "_" + request.auth.uid
+            && request.resource.data.round == poll().round
+            && poll().open == true && request.time < poll().closesAt
+            && request.resource.data.choice in poll().options);
+          allow update, delete: if admin();
+        }
+      }
     }
-
     match /matchMedia/{mediaId} {
       allow read: if true;
-      allow create, update, delete: if request.auth != null
-        && request.auth.token.email == "admin@intrasquadleague.com";
+      allow write: if admin();
     }
   }
 }

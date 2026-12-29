@@ -1,4 +1,6 @@
-# Intra Squad Sunday League — v1.5
+# Intra Squad Sunday League — v1.6 release candidate
+
+See RELEASE-1.6.md and DEPLOY.md before deploying.
 
 Mobile-first multi-competition league website with Firebase live data and Cloudinary gallery uploads.
 

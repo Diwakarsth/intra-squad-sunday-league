@@ -7,3 +7,6 @@ window.ISSL_STAGING = location.hostname === 'issl-stream-test.netlify.app' ||
   location.pathname.includes('/intra-squad-sunday-league-test/');
 window.ISSL_READ_ONLY = window.ISSL_STAGING &&
   (!window.ISSL_FIREBASE_OVERRIDE || window.ISSL_FIREBASE_OVERRIDE.projectId === 'intra-squad-sunday-league');
+
+// Enable only after reviewing and publishing fan-poll rules and enabling Google sign-in.
+window.ISSL_FAN_POLLS_ENABLED = false;

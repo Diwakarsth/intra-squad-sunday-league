@@ -44,6 +44,7 @@ function competitionShortLabel(id=selectedCompetitionId){ const c=competitionByI
 function competitionStatus(c){ return String(c?.status||"upcoming").toLowerCase(); }
 
 let isAdmin = false;
+let adminArea="dashboard",adminMatchPane="live";
 let cloudReady = false;
 let unsubscribeLeague = null;
 let unsubscribeMedia = null;
@@ -70,7 +71,7 @@ const REMAINING_FIXTURE_UPDATES = {
   M6:{home:"T1",away:"T2",date:"08/23/2026",time:"9:30 AM"}
 };
 
-const FUTURE_EVENTS = [
+const DEFAULT_FUTURE_EVENTS = [
   {date:"August 30",icon:"🏆",title:"League Final",details:[]},
   {date:"September 6",icon:"🏆",title:"Super Cup Final",details:[]},
   {date:"September 13–20",icon:"⏸️",title:"Break / Player Auction",details:[]},
@@ -82,6 +83,15 @@ const FUTURE_EVENTS = [
   {date:"December 27",icon:"🏆",title:"Super Cup Final",details:[]},
   {date:"January 3",icon:"🎉",title:"New Year Cup",details:["11 vs. 11","Married 🆚 Unmarried"]}
 ];
+
+// Global announcements are stored separately from competition fixtures in league/config.
+let futureEvents = defaultFutureEvents();
+let futureConfigReady=false, futureEventDraft=null, futureEventSaving=false;
+function defaultFutureEvents(){return DEFAULT_FUTURE_EVENTS.map((e,i)=>({...structuredClone(e),id:"announcement-"+(i+1)}));}
+function futureEventsFromConfig(cfg){
+  return Array.isArray(cfg?.futureEvents)?structuredClone(cfg.futureEvents):defaultFutureEvents();
+}
+function futureEventsKey(events){return JSON.stringify(canonical(events));}
 
 const seed = {
   teams: [
@@ -461,7 +471,9 @@ function switchCompetition(id,{openHome=false}={}){
 
 function startCompetitionConfig(){
   if(unsubscribeCompetitionConfig)unsubscribeCompetitionConfig();
-  unsubscribeCompetitionConfig=leagueConfigRef.onSnapshot(async snap=>{
+  unsubscribeCompetitionConfig=leagueConfigRef.onSnapshot({includeMetadataChanges:true},async snap=>{
+    futureConfigReady=Boolean(snap.exists&&!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites);
+    futureEvents=futureEventsFromConfig(snap.exists?snap.data():null);
     const firstConfigLoad=!competitionConfigLoaded;
     competitionConfigLoaded=true;
     let selectionChanged=false;
@@ -489,9 +501,11 @@ function startCompetitionConfig(){
       renderAdminGallery();
     }
     renderCompetitionUI();
+    renderFutureEvents();
     if(firstConfigLoad && competitionById(routeCompetition()))activateTab("home");
   },err=>{
     console.warn("Competition config unavailable",err);
+    futureConfigReady=false;renderFutureEvents();
     // Offline/config failure fallback: open the built-in current competition instead of leaving Home empty.
     if(!competitionConfigLoaded){
       competitionConfigLoaded=true;
@@ -529,6 +543,7 @@ function renderCompetitionUI(){
   const adminSelect=document.querySelector("#adminCompetitionSelect");
   if(adminSelect){const old=adminSelect.value;adminSelect.innerHTML=competitions.map(c=>`<option value="${c.id}">${escapeHtml(c.parentSeason?`${c.parentSeason} — `:"")}${escapeHtml(c.name)}</option>`).join("");adminSelect.value=competitions.some(c=>c.id===old)?old:selectedCompetitionId;}
   const statusSel=document.querySelector("#adminCompetitionStatus");if(statusSel){statusSel.value=competitionStatus(competitionById(adminSelect?.value||selectedCompetitionId));}
+  renderAdminDashboardContext();
 }
 
 async function save(){
@@ -538,6 +553,7 @@ async function save(){
 
 function setStatus(message){
   document.querySelector("#adminStatus").textContent = message;
+  renderAdminConnection();
 }
 
 function startLiveData(){
@@ -742,6 +758,8 @@ function updateAuthUI(){
   authBtn.textContent=isAdmin?"Admin Logout":"Admin Login";
   if(cloudReady) status.textContent=isAdmin?"Admin connected • Live data synced":"Live public data connected";
   if(!isAdmin && document.querySelector("#admin").classList.contains("active")) activateTab("home");
+  document.querySelectorAll(".admin-return-strip").forEach(el=>el.hidden=!isAdmin);
+  if(!isAdmin){showAdminArea("dashboard",false);clearAdminQuickGoal();}
 }
 function routeCompetition(){return new URLSearchParams(location.search).get("competition")||"";}
 function openCompetitionPage(id){if(!competitionById(id))return;const url=new URL(location.href);url.searchParams.set("competition",id);history.pushState({},"",url);switchCompetition(id);activateTab("home");}
@@ -750,6 +768,8 @@ document.querySelector("#homeCompetitionTitle")?.addEventListener("click",()=>op
 document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const el=e.target.closest('[role="link"]');if(el){e.preventDefault();el.click();}}});
 document.querySelector("#backCompetitionCatalog")?.addEventListener("click",()=>{const url=new URL(location.href);url.searchParams.delete("competition");history.pushState({},"",url);activateTab("competitions");});
 function activateTab(tabId){
+  if(tabId==="admin"&&!isAdmin){openLogin();return;}
+  if(tabId==="admin")showAdminArea("dashboard",false);
   const detailMode=false;
   document.querySelector("#competitionsCatalog").hidden=detailMode;
   document.querySelector("#backCompetitionCatalog").hidden=!detailMode;
@@ -763,6 +783,108 @@ function activateTab(tabId){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+
+// Admin navigation is presentation-only; existing selectors and write handlers remain unchanged.
+const adminAreaLabels={dashboard:"All admin tools",match:"Match Control",competitions:"Competitions",fixtures:"Fixtures",teams:"Teams & Players",broadcast:"Live TV",backup:"Backup & History"};
+function renderAdminConnection(){
+ const el=document.getElementById("adminDashboardConnection");if(!el)return;
+ el.textContent=cloudReady?"Connected":"Connecting / offline";el.classList.toggle("online",cloudReady);
+}
+function renderAdminDashboardContext(){
+ const el=document.getElementById("adminDashboardCompetition");if(el){
+  const key=JSON.stringify(competitions.map(c=>[c.id,c.parentSeason,c.name]));
+  if(el.dataset.optionsKey!==key){el.innerHTML=competitions.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.parentSeason?c.parentSeason+" · "+c.name:c.name)+'</option>').join("");el.dataset.optionsKey=key;}
+  el.value=selectedCompetitionId;
+ }
+ renderAdminConnection();
+}
+function clearAdminQuickGoal(){
+ pendingGoalTeamId="";
+ const cancel=document.getElementById("adminCancelQuickGoal");if(cancel)cancel.hidden=true;
+ const help=document.getElementById("ownGoalHelp");if(help&&document.getElementById("eventType")?.value!=="Own Goal")help.style.display="none";
+}
+function syncAdminEventMatch(){
+ const f=selectedControlMatch();if(!f)return;
+ const event=document.getElementById("eventMatch"),manage=document.getElementById("manageEventMatch");
+ if(event){event.value=f.id;refreshEventPlayerOptions();}
+ if(manage){manage.value=f.id;renderEventManager();}
+}
+function showAdminMatchPane(name,scroll=true,sync=true){
+ if(!["live","lineups","events","more"].includes(name))return;
+ if(name!=="events")clearAdminQuickGoal();
+ adminMatchPane=name;
+ document.querySelectorAll("#admin [data-match-panel]").forEach(el=>el.hidden=el.dataset.matchPanel!==name);
+ document.querySelectorAll(".admin-match-tabs [data-match-view]").forEach(btn=>{const active=btn.dataset.matchView===name;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
+ if(name==="events"&&sync)syncAdminEventMatch();
+ if(scroll)document.querySelector(".admin-match-tabs")?.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function renderAdminBroadcastPicker(f){
+ const el=document.getElementById("adminBroadcastFixture");if(!el)return;
+ const rows=sortedFixtures(),key=JSON.stringify(rows.map(x=>[x.id,fixtureAdminLabel(x)]));
+ if(el.dataset.optionsKey!==key){el.innerHTML=rows.length?rows.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(fixtureAdminLabel(x))+'</option>').join(""):'<option value="">No fixtures</option>';el.dataset.optionsKey=key;}
+ el.disabled=!rows.length;
+ el.value=f?.id||"";
+}
+function showAdminArea(name,scroll=true){
+ if(["awards","future-events","gallery"].includes(name)){
+  if(!isAdmin)return openLogin();
+  activateTab(name);
+  const target=document.getElementById(name==="awards"?"v16Awards":name==="gallery"?"galleryAdminPanel":"futureEventAdminTools");
+  if(scroll&&target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),100);
+  return;
+ }
+ if(!Object.prototype.hasOwnProperty.call(adminAreaLabels,name))return;
+ if(name!=="dashboard"&&!isAdmin)return openLogin();
+ if(name!=="match")clearAdminQuickGoal();
+ adminArea=name;
+ document.querySelectorAll("#admin [data-admin-panel]").forEach(el=>el.hidden=el.dataset.adminPanel!==name);
+ const nav=document.getElementById("adminPanelNav");if(nav)nav.hidden=name==="dashboard";
+ const title=document.getElementById("adminPanelTitle");if(title)title.textContent=adminAreaLabels[name];
+ if(name==="match"){showAdminMatchPane("live",false);renderControlCenter();}
+ if(name==="competitions"){const sel=document.getElementById("adminCompetitionSelect"),status=document.getElementById("adminCompetitionStatus");if(sel)sel.value=selectedCompetitionId;if(status)status.value=competitionStatus(competitionById(selectedCompetitionId));}
+ if(name==="teams")loadRegisteredPlayers().catch(()=>{});
+ if(name==="broadcast"){renderAdminBroadcastPicker(selectedControlMatch());renderBroadcastAdmin();}
+ if(scroll)document.getElementById("admin")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function adminMatchActionVisibility(f){
+ const status=normalizedStatus(f),phase=f?.status,active=Boolean(f&&activeV16(f));
+ const deciding=["penalties","decision_pending"].includes(phase),extraBreak=["extra_break","extra_paused"].includes(phase);
+ return {
+  startMatchBtn:Boolean(f&&status==="scheduled"),
+  homeGoalBtn:Boolean(f&&status==="live"&&!deciding),
+  awayGoalBtn:Boolean(f&&status==="live"&&!deciding),
+  halfTimeBtn:Boolean(f&&status==="live"&&(phase!=="extra_time"||f.phase==="extraFirst")),
+  pauseMatchBtn:Boolean(f&&status==="live"&&!deciding),
+  resumeMatchBtn:Boolean(f&&["paused","halftime"].includes(status)&&!deciding),
+  endMatchBtn:Boolean(f&&active&&!deciding&&!extraBreak&&(phase!=="extra_time"||f.phase==="extraSecond"))
+ };
+}
+function renderAdminMatchAvailability(f){
+ for(const [id,visible] of Object.entries(adminMatchActionVisibility(f))){const btn=document.getElementById(id);if(btn)btn.hidden=!visible;}
+ const status=normalizedStatus(f),hasEvents=Boolean(f&&data.events.some(e=>e.matchId===f.id&&!e.goalEventId));
+ const undo=document.getElementById("adminQuickUndo");if(undo){undo.hidden=!hasEvents||!!f?.forfeit||!!f?.shootout;undo.disabled=!isAdmin||!cloudReady||savingV16;}
+ const tie=document.getElementById("adminTieBreakShortcut");if(tie)tie.hidden=!f||!["extra_time","extra_break","extra_paused","penalties","decision_pending"].includes(f.status);
+ const hint=document.getElementById("adminMatchHint");if(hint)hint.textContent=!f?"Select a match from the current competition.":!cloudReady?"Waiting for verified server connection.":status==="scheduled"?"Save both team sheets in Lineups before starting.":status==="finished"?"Full time. Open Events or More for corrections.":f.status==="penalties"?"Use More to record penalty kicks.":f.status==="decision_pending"?"Open More to decide the tied match.":"";
+}
+document.getElementById("admin")?.addEventListener("click",e=>{
+ const area=e.target.closest("[data-admin-view]");if(area){showAdminArea(area.dataset.adminView);return;}
+ const pane=e.target.closest("[data-match-view]");if(pane){showAdminMatchPane(pane.dataset.matchView);return;}
+});
+document.querySelectorAll("[data-admin-return]").forEach(b=>b.addEventListener("click",()=>activateTab("admin")));
+document.getElementById("adminDashboardCompetition")?.addEventListener("change",e=>{
+ if(!isAdmin)return;
+ const id=e.target.value;if(!competitionById(id))return;
+ clearAdminQuickGoal();const sel=document.getElementById("adminCompetitionSelect");if(sel)sel.value=id;
+ switchCompetition(id);
+});
+document.getElementById("adminBroadcastFixture")?.addEventListener("change",e=>{
+ if(!isAdmin)return;const match=document.getElementById("controlMatch");if(match&&data.fixtures.some(f=>f.id===e.target.value)){match.value=e.target.value;clearAdminQuickGoal();renderControlCenter();}
+});
+document.getElementById("adminCancelQuickGoal")?.addEventListener("click",()=>showAdminMatchPane("live"));
+document.getElementById("adminQuickUndo")?.addEventListener("click",async()=>{
+ if(!isAdmin||!cloudReady||savingV16)return;
+ const f=selectedControlMatch();if(!f)return;try{await undoEventV16(f.id);flash();}catch(err){alert(err.message);}
+});
 
 function standings(){
   if(!usesStandings())return [];
@@ -1133,14 +1255,90 @@ function moveUpcomingFixture(delta){
   upcomingFixtureSlideIndex=(upcomingFixtureSlideIndex+delta+upcoming.length)%upcoming.length;
   renderUpcomingFixtureSlide();
 }
-function renderFutureEvents(){
-  const el=document.querySelector("#futureEventsList");
-  if(!el)return;
-  el.innerHTML=FUTURE_EVENTS.map(event=>`<article class="future-event-card">
-    <div class="future-event-date">${event.date}</div>
-    <div class="future-event-main"><span class="future-event-icon">${event.icon}</span><div><strong>${event.title}</strong>${event.details.length?`<ul>${event.details.map(d=>`<li>${d}</li>`).join("")}</ul>`:""}</div></div>
-  </article>`).join("");
+function validateFutureEvent(input){
+  const title=String(input.title||"").trim(),date=String(input.date||"").trim(),icon=String(input.icon||"📅").trim()||"📅";
+  const details=(Array.isArray(input.details)?input.details:String(input.details||"").split(/\r?\n/)).map(x=>String(x).trim()).filter(Boolean);
+  if(!title||title.length>120||!date||date.length>80||icon.length>12||details.length>10||details.some(x=>x.length>180))throw Error("Enter a name (up to 120 characters), date (up to 80), and up to 10 short detail lines.");
+  return {title,date,icon,details};
 }
+async function saveFutureEvent(draft,input,remove=false){
+  if(!isAdmin||window.ISSL_READ_ONLY||!futureConfigReady)throw Error("Connect to Firebase as admin before editing announcements.");
+  if(!draft||futureEventSaving)throw Error("Select an announcement first.");
+  const fields=remove?null:validateFutureEvent(input);
+  const newId=draft.id||("announcement-"+Date.now()+"-"+Math.random().toString(36).slice(2,10));
+  futureEventSaving=true;
+  try{
+    const next=await db.runTransaction(async tx=>{
+      const snap=await tx.get(leagueConfigRef);if(!snap.exists)throw Error("League configuration not available.");
+      const list=futureEventsFromConfig(snap.data());
+      if(futureEventsKey(list)!==draft.expected)throw Error("Future Events changed on another device. Close the editor and reopen the latest announcement.");
+      const i=list.findIndex(e=>e.id===draft.id);
+      if(draft.id&&i<0)throw Error("This announcement no longer exists.");
+      if(remove){if(i<0)throw Error("Select an existing announcement to remove.");list.splice(i,1);}
+      else if(i>=0)list[i]={...list[i],...fields};
+      else{if(list.length>=100)throw Error("The announcement list is full. Remove old announcements first.");list.push({id:newId,...fields});}
+      tx.update(leagueConfigRef,{futureEvents:list,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      return list;
+    });
+    futureEvents=next;
+    closeFutureEventEditor();
+    renderFutureEvents();
+    return next;
+  }finally{futureEventSaving=false;renderFutureEvents();}
+}
+function closeFutureEventEditor(){
+  futureEventDraft=null;
+  const form=document.getElementById("futureEventEditor");if(form)form.hidden=true;
+}
+function openFutureEventEditor(id=""){
+  if(!isAdmin||window.ISSL_READ_ONLY||!futureConfigReady)return alert("Connect to Firebase as admin first.");
+  const item=id?futureEvents.find(e=>e.id===id):null;
+  if(id&&!item)return alert("Announcement no longer exists.");
+  const form=document.getElementById("futureEventEditor");if(!form)return;
+  futureEventDraft={id:item?.id||"",expected:futureEventsKey(futureEvents)};
+  form.hidden=false;
+  document.getElementById("futureEventEditorTitle").textContent=item?"Edit announcement":"Add announcement";
+  document.getElementById("futureEventName").value=item?.title||"";
+  document.getElementById("futureEventDate").value=item?.date||"";
+  document.getElementById("futureEventIcon").value=item?.icon||"📅";
+  document.getElementById("futureEventDetails").value=(item?.details||[]).join("\n");
+  document.getElementById("futureEventRemove").hidden=!item;
+  document.getElementById("futureEventMessage").textContent="";
+  form.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function renderFutureEvents(){
+  const el=document.querySelector("#futureEventsList");if(!el)return;
+  const canEdit=isAdmin&&!window.ISSL_READ_ONLY;
+  const ready=canEdit&&futureConfigReady&&!futureEventSaving;
+  const tools=document.getElementById("futureEventAdminTools");if(tools)tools.hidden=!canEdit;
+  const add=document.getElementById("futureEventAdd");if(add)add.disabled=!ready;
+  const saveBtn=document.getElementById("futureEventSave");if(saveBtn)saveBtn.disabled=!ready;
+  const removeBtn=document.getElementById("futureEventRemove");if(removeBtn)removeBtn.disabled=!ready;
+  const status=document.getElementById("futureEventConnection");if(status)status.textContent=futureConfigReady?"Changes are shared with all visitors.":"Waiting for a verified server connection.";
+  if(!canEdit)closeFutureEventEditor();
+  const key=JSON.stringify([futureEvents,canEdit,ready]);
+  if(el.dataset.renderKey===key)return;el.dataset.renderKey=key;
+  el.innerHTML=futureEvents.length?futureEvents.map(event=>`<article class="future-event-card">
+    <div class="future-event-date">${escapeHtml(event.date)}</div>
+    <div class="future-event-main"><span class="future-event-icon">${escapeHtml(event.icon)}</span><div class="future-event-copy"><strong>${escapeHtml(event.title)}</strong>${event.details?.length?`<ul>${event.details.map(d=>`<li>${escapeHtml(d)}</li>`).join("")}</ul>`:""}${canEdit?`<button class="btn secondary future-event-edit" type="button" data-edit-future-event="${escapeHtml(event.id)}" ${ready?"":"disabled"}>Edit</button>`:""}</div></div>
+  </article>`).join(""):'<p class="muted">No announcements scheduled.</p>';
+}
+document.getElementById("futureEventsList")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-edit-future-event]");if(button)openFutureEventEditor(button.dataset.editFutureEvent);
+});
+document.getElementById("futureEventAdd")?.addEventListener("click",()=>openFutureEventEditor());
+document.getElementById("futureEventCancel")?.addEventListener("click",closeFutureEventEditor);
+async function submitFutureEvent(remove=false){
+  const msg=document.getElementById("futureEventMessage");
+  if(remove&&!confirm("Remove this announcement? Competition fixtures and results will not change."))return;
+  try{
+    await saveFutureEvent(futureEventDraft,{title:document.getElementById("futureEventName").value,date:document.getElementById("futureEventDate").value,icon:document.getElementById("futureEventIcon").value,details:document.getElementById("futureEventDetails").value},remove);
+    document.getElementById("futureEventConnection").textContent=remove?"Announcement removed.":"Announcement saved.";
+    flash();
+  }catch(err){if(msg)msg.textContent=err.message;}
+}
+document.getElementById("futureEventEditor")?.addEventListener("submit",e=>{e.preventDefault();submitFutureEvent();});
+document.getElementById("futureEventRemove")?.addEventListener("click",()=>submitFutureEvent(true));
 
 function render(){
   renderCompetitionUI();
@@ -1402,7 +1600,9 @@ function prepareGoalEvent(teamId){
   if(!isAdmin)return openLogin();
   const match=selectedControlMatch();
   if(!match || normalizedStatus(match)!=="live")return alert("Start or resume the match before recording a goal.");
+  showAdminMatchPane("events",false,false);
   pendingGoalTeamId=teamId;
+  const cancel=document.getElementById("adminCancelQuickGoal");if(cancel)cancel.hidden=false;
   const matchSelect=document.querySelector("#eventMatch");
   const typeSelect=document.querySelector("#eventType");
   if(matchSelect)matchSelect.value=match.id;
@@ -1572,6 +1772,8 @@ async function selectRecommendedPotm(playerId){
 function renderControlCenter(){
   renderBroadcastAdmin();
   const f=selectedControlMatch();
+  renderAdminDashboardContext();
+  renderAdminBroadcastPicker(f);
   const score=document.querySelector("#controlScore");
   if(!f){
     document.querySelector("#controlMatchName").textContent="No match selected";
@@ -1586,6 +1788,7 @@ function renderControlCenter(){
     renderPotmRecommendation(null);
     renderLineupManager();
     renderV16Control(null);
+    renderAdminMatchAvailability(null);
     return;
   }
   const status=normalizedStatus(f);
@@ -1610,6 +1813,7 @@ function renderControlCenter(){
   renderPotmRecommendation(f);
   renderLineupManager();
   renderV16Control(f);
+  renderAdminMatchAvailability(f);
 }
 async function updateControlledMatch(mutator){
   if(!isAdmin)return openLogin();
@@ -2114,7 +2318,6 @@ document.querySelector("#tabs").addEventListener("click",e=>{
   if(btn.dataset.tab==="admin"&&!isAdmin){openLogin();return;}
   if(btn.dataset.tab==="home" && routeCompetition()){const url=new URL(location.href);url.searchParams.delete("competition");history.pushState({},"",url);switchCompetition(currentCompetitionId);}
   activateTab(btn.dataset.tab);
-  if(btn.dataset.tab==="admin")loadRegisteredPlayers();
 });
 document.addEventListener("click",e=>{
   const open=e.target.closest("[data-open-tab]");
@@ -2147,11 +2350,11 @@ document.querySelector("#resultForm").addEventListener("submit",async e=>{
   try{await save();flash();e.target.reset();}catch(err){alert(err.message);}
 });
 document.querySelector("#eventMatch").addEventListener("change",()=>{
-  pendingGoalTeamId="";
+  clearAdminQuickGoal();
   refreshEventPlayerOptions("");
 });
 document.querySelector("#eventType").addEventListener("change",e=>{
-  if(e.target.value!=="Goal")pendingGoalTeamId="";
+  if(e.target.value!=="Goal")clearAdminQuickGoal();
   refreshEventPlayerOptions();
   const help=document.querySelector("#ownGoalHelp");
   if(!help)return;
@@ -2189,7 +2392,9 @@ document.querySelector("#eventForm").addEventListener("submit",async e=>{
     else if(playerTeamId===eventAwayId)eventMatch.homeScore=Number(eventMatch.homeScore||0)+1;
   }
   try{
-    await save();flash();e.target.reset();pendingGoalTeamId="";fillSelects();
+    const quickGoal=Boolean(pendingGoalTeamId);
+    await save();flash();e.target.reset();clearAdminQuickGoal();fillSelects();
+    if(quickGoal){showAdminMatchPane("live",false);renderControlCenter();}
     const help=document.querySelector("#ownGoalHelp");if(help)help.style.display="none";
   }catch(err){alert(err.message);}
 });
@@ -2314,7 +2519,7 @@ document.querySelector("#liveStandingsToggle").addEventListener("change",async e
   try{await save();flash();}catch(err){e.target.checked=!e.target.checked;alert(err.message);}
 });
 
-document.querySelector("#controlMatch").addEventListener("change",renderControlCenter);
+document.querySelector("#controlMatch").addEventListener("change",()=>{clearAdminQuickGoal();if(adminMatchPane==="events")syncAdminEventMatch();renderControlCenter();});
 document.querySelector("#startMatchBtn").addEventListener("click",()=>{
   const f=selectedControlMatch();
   if(!f || normalizedStatus(f)!=="scheduled" || activeMatch())return alert("Another match is active or this fixture is not scheduled.");
@@ -2417,6 +2622,7 @@ document.querySelector("#loginForm").addEventListener("submit",async e=>{
       await auth.signOut();
       throw new Error("This account is not authorized as league admin.");
     }
+    isAdmin=true;updateAuthUI();
     closeLogin();
     activateTab("admin");
   }catch(err){
@@ -2481,7 +2687,7 @@ document.querySelector("#playerProfileModal")?.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLogin();closePlayerProfile();}});
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js?v=1.6-supercup").then(reg=>{
+  navigator.serviceWorker.register("sw.js?v=1.6-admin-dashboard").then(reg=>{
     reg.update().catch(()=>{});
     reg.addEventListener("updatefound",()=>{
       const worker=reg.installing;
@@ -2587,18 +2793,20 @@ function renderV16Control(f){
  controlRenderKey=key;
  const r=matchRules(f),active=activeV16(f),tied=hasScore(f)&&Number(f.homeScore)===Number(f.awayScore);
  const p=f.shootout,summary=p&&shootoutSummary(p.kicks,p.initial);
- el.innerHTML='<div class="v16-tools"><h3>Match rules & recovery</h3><div class="v16-info">'+(cloudReady?"Server connected · close the watch match control before editing here.":"No verified server connection · do not edit.")+'</div>'+
- '<label>If tied<select id="v16Tie">'+opts(rulesOptions,r.tieBreak)+'</select></label><div class="row"><label>Extra-time minutes per half<input type="number" id="v16ET" min="1" max="30" value="'+r.extraMinutes+'"></label><label>Initial kicks per team<input type="number" id="v16Initial" min="1" max="20" value="'+r.initialPenalties+'"></label></div>'+$btn("v16SaveRules","Save match rules")+
+ const opened=new Set([...el.querySelectorAll("details[open]")].map(x=>x.dataset.matchFold));
+ const fold=(id,label,open=false)=>'<details class="admin-fold" data-match-fold="'+id+'" '+(opened.has(id)||open?"open":"")+'><summary>'+label+'</summary>';
+ el.innerHTML='<div class="v16-tools"><div class="v16-info">'+(cloudReady?"Server connected · close the watch match control before editing here.":"No verified server connection · do not edit.")+'</div>'+
+ fold("rules","Match rules & extra time",f.status==="decision_pending"||f.status==="extra_time")+'<label>If tied<select id="v16Tie">'+opts(rulesOptions,r.tieBreak)+'</select></label><div class="row"><label>Extra-time minutes per half<input type="number" id="v16ET" min="1" max="30" value="'+r.extraMinutes+'"></label><label>Initial kicks per team<input type="number" id="v16Initial" min="1" max="20" value="'+r.initialPenalties+'"></label></div>'+$btn("v16SaveRules","Save match rules")+
  (active&&tied&&!p?'<div class="v16-inline">'+(!f.extraPlayed?$btn("v16StartET","Start extra time"):"")+$btn("v16StartPens","Start penalties")+'</div>':"")+
  (f.extraPlayed&&active?'<div class="v16-info">Extra-time phase: '+esc(f.phase)+' · planned '+r.extraMinutes+' min per half. End each half manually.</div>':"")+
- (p?'<h3>Penalty shootout</h3><div class="v16-info">'+esc(teamName(f.home))+' '+summary.home+'–'+summary.away+' '+esc(teamName(f.away))+' · '+(summary.winner?'Winner: '+esc(teamName(f[summary.winner])):'Round '+summary.round+' · '+esc(teamName(f[summary.next]))+' to kick')+'</div>'+
+ '</details>'+(p?fold("penalties","Penalty shootout",f.status==="penalties")+'<div class="v16-info">'+esc(teamName(f.home))+' '+summary.home+'–'+summary.away+' '+esc(teamName(f.away))+' · '+(summary.winner?'Winner: '+esc(teamName(f[summary.winner])):'Round '+summary.round+' · '+esc(teamName(f[summary.next]))+' to kick')+'</div>'+
  (f.status==="penalties"&&!summary.winner?'<label>Kicker (optional)<select id="v16Kicker"><option value="">Not recorded</option>'+opts(data.players.filter(x=>currentPlayersOnField(f,actualFixtureTeamId(f,summary.next)).includes(x.id)).map(x=>[x.id,x.name]),"")+'</select></label><div class="v16-inline">'+$btn("v16Scored","Scored","success")+$btn("v16Missed","Missed")+$btn("v16Saved","Saved")+'</div>':"")+
- (f.status==="penalties"?$btn("v16UndoKick","Undo last kick")+(summary.winner?$btn("v16ConfirmPens","Confirm shootout winner","success"):""):""):"")+
- '<h3>Fixture status</h3><label>Official<input id="v16Official" maxlength="80" value="'+esc(f.referee||"")+'"></label>'+$btn("v16SaveOfficial","Save official")+
+ (f.status==="penalties"?$btn("v16UndoKick","Undo last kick")+(summary.winner?$btn("v16ConfirmPens","Confirm shootout winner","success"):""):"")+'</details>':"")+
+ fold("status","Fixture status & forfeit")+'<label>Official<input id="v16Official" maxlength="80" value="'+esc(f.referee||"")+'"></label>'+$btn("v16SaveOfficial","Save official")+
  '<label>Reason / note<input id="v16Reason" maxlength="240" value="'+esc(f.statusReason||"")+'"></label><div class="v16-inline">'+$btn("v16Postpone","Postpone")+$btn("v16Cancel","Cancel")+$btn("v16Abandon","Abandon")+$btn("v16Reschedule","Return to scheduled")+'</div>'+
  '<label>Forfeiting team<select id="v16Forfeit">'+opts([["home",teamName(f.home)],["away",teamName(f.away)]],"home")+'</select></label>'+$btn("v16ForfeitBtn","Award 3–0 forfeit","danger")+
- (f.status==="finished"&&tied&&!f.shootout&&!f.forfeit?$btn("v16Reopen","Reopen tied result for tie-break"):"")+$btn("v16UndoEvent","Undo last match event")+$btn("v16Report","Print / save PDF report")+
- $btn("v16Recover","Reload verified server state")+'</div>';
+ (f.status==="finished"&&tied&&!f.shootout&&!f.forfeit?$btn("v16Reopen","Reopen tied result for tie-break"):"")+'</details>'+fold("recovery","Reports & recovery")+$btn("v16UndoEvent","Undo last match event")+$btn("v16Report","Print / save PDF report")+
+ $btn("v16Recover","Reload verified server state")+'</details></div>';
  wire("v16SaveRules",()=>changeMatchV16(f=>{if(f.shootout||f.extraPlayed||normalizedStatus(f)==="finished")throw Error("Rules locked after tie-break starts or match finishes.");const a=Number(V("v16ET").value),b=Number(V("v16Initial").value);if(!Number.isInteger(a)||a<1||a>30||!Number.isInteger(b)||b<1||b>20)throw Error("Enter valid durations and kick count.");f.tieBreak=V("v16Tie").value;f.extraMinutes=a;f.initialPenalties=b;}));
  wire("v16StartET",()=>changeMatchV16(startExtraV16));wire("v16StartPens",()=>changeMatchV16(startShootoutV16));
  for(const [id,scored,outcome] of [["v16Scored",true,"scored"],["v16Missed",false,"missed"],["v16Saved",false,"saved"]])wire(id,()=>changeMatchV16(f=>{const p=f.shootout,r=shootoutSummary(p.kicks,p.initial);if(f.status!=="penalties"||r.winner)throw Error("Shootout already decided.");p.kicks.push({side:r.next,scored,outcome,playerId:V("v16Kicker")?.value||"",at:Date.now()});}));

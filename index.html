@@ -785,7 +785,60 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
 .ts-expand{text-align:center;color:#1d4b80;font-size:.81rem;font-weight:700;margin-top:9px}.ts-results{border-top:1px solid #dce5ee;margin-top:11px}.ts-result{display:grid;gap:4px;padding:9px 0;border-bottom:1px solid #dce5ee;text-align:center}.ts-result strong{font-size:.86rem;line-height:1.45;color:#102e4b}.ts-result strong span{font-variant-numeric:tabular-nums;white-space:nowrap;color:#000}.ts-result small{font-size:.73rem;color:#52667f}
 @media(max-width:390px){.ts-form-row{gap:5px}.ts-badges{gap:3px}.ts-form{width:22px;height:24px}.ts-logo{width:29px;height:29px}.ts-team{gap:5px}.ts-team strong{font-size:.82rem}}
 </style>
-<style>.super-bracket{margin:12px 0;padding:18px}.super-bracket[hidden],#superAdmin[hidden]{display:none!important}.super-ranks{display:grid;gap:7px;margin:12px 0}.super-ranks>div,.super-match{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #b8d5e7;border-radius:12px;background:#eef6fc;color:#112f4d}.super-match small{font-weight:800;color:#1e5790}.super-match span{font-size:.85em}.super-arrow{text-align:center;padding:10px;font-weight:700}.super-champion{margin-top:12px;padding:14px;background:#165b37;color:white;border-radius:10px;font-weight:bold}</style></head>
+<style>.super-bracket{margin:12px 0;padding:18px}.super-bracket[hidden],#superAdmin[hidden]{display:none!important}.super-ranks{display:grid;gap:7px;margin:12px 0}.super-ranks>div,.super-match{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #b8d5e7;border-radius:12px;background:#eef6fc;color:#112f4d}.super-match small{font-weight:800;color:#1e5790}.super-match span{font-size:.85em}.super-arrow{text-align:center;padding:10px;font-weight:700}.super-champion{margin-top:12px;padding:14px;background:#165b37;color:white;border-radius:10px;font-weight:bold}</style><style>
+.future-event-admin[hidden],.future-event-editor[hidden],#futureEventRemove[hidden]{display:none!important}
+.future-event-admin{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px}
+.future-event-editor{display:grid;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.future-event-editor label{display:grid;gap:5px}
+.future-event-editor input,.future-event-editor textarea{width:100%;box-sizing:border-box}
+.future-event-editor textarea{font:inherit;resize:vertical;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--card,#fff);color:inherit}
+.future-event-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.future-event-edit{margin-top:10px;padding:7px 14px}
+.future-event-actions{display:flex;flex-wrap:wrap;gap:8px}
+.future-event-date{color:#20608e}
+</style><style>
+/* Version 1.6 — mobile-first Admin dashboard. Scoped to signed-in tools. */
+#admin [data-admin-panel][hidden],#admin [data-match-panel][hidden],#adminPanelNav[hidden],#adminTieBreakShortcut[hidden],#adminCancelQuickGoal[hidden],.admin-return-strip[hidden],#admin .control-actions button[hidden],#admin .control-goal-actions button[hidden],#admin #adminQuickUndo[hidden]{display:none!important}
+.admin-dashboard-header{background:#0b233c;color:white;padding:19px;border-radius:16px;margin-bottom:14px;box-shadow:0 5px 15px #0b233c19}
+.admin-dashboard-header h2{margin:10px 0 14px;color:white;font-size:clamp(23px,6vw,30px)}
+.admin-dashboard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.admin-dashboard-kicker{letter-spacing:.09em;font-size:11px;font-weight:800;color:#bad8ef}
+.admin-connection{font-size:11px;font-weight:750;border:1px solid #6f94ad;border-radius:30px;padding:5px 9px;white-space:nowrap;color:#d6e6f4}
+.admin-connection.online{background:#204c3f;border-color:#67c49f;color:#d3fbe4}
+.admin-dashboard-header label{color:#d5e5f3;margin:0 0 5px;font-weight:600;font-size:12px}
+.admin-dashboard-header select{width:100%;min-width:0;background:#1c405d;border:1px solid #6789a4;color:#fff;border-radius:10px;padding:11px;font-weight:700}
+.admin-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-tile{display:flex;flex-direction:column;text-align:left;align-items:flex-start;justify-content:flex-start;gap:6px;border:1px solid #c9d9e6;border-radius:14px;background:white;color:#102f4b;padding:15px;min-height:120px;box-shadow:0 3px 8px #102f4b0b;cursor:pointer;min-width:0}
+.admin-tile:hover,.admin-tile:focus-visible{border-color:#17643b;outline:2px solid #7abd99;outline-offset:1px}
+.admin-tile strong{font-size:16px;line-height:1.22;overflow-wrap:anywhere}
+.admin-tile small{font-size:12px;line-height:1.35;color:#50657c;overflow-wrap:anywhere;font-weight:500}
+.admin-tile-icon{display:grid;place-items:center;color:#1d5890;background:#e9f3fb;border-radius:10px;min-width:35px;height:35px;font-size:22px;padding:0 6px}
+.admin-tile-primary{grid-column:1/-1;min-height:90px;flex-direction:row;align-items:center;gap:12px;background:#17643b;color:white;border-color:#17643b}
+.admin-tile-primary strong{font-size:20px;display:block;margin-bottom:3px}
+.admin-tile-primary small{color:#d5f0e1}
+.admin-tile-primary .admin-tile-icon{background:#ffffff20;color:white;min-width:44px;height:44px}
+.admin-chevron{font-size:30px;margin-left:auto;line-height:1}
+.admin-panel-nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin:0 0 10px;flex-wrap:wrap}
+.admin-panel-nav .btn{margin:0;padding:9px 12px}.admin-panel-nav span{font-weight:800;color:#173c57;font-size:14px}
+.admin-area>.card{margin:0 0 12px!important}
+.admin-match-card{padding:14px!important;border:1px solid #bdcfe0}
+.admin-match-card h3{margin:0 0 10px}
+.admin-match-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#e7eef5;border-radius:12px;padding:4px;margin:12px 0}
+.admin-match-tabs button{background:transparent;border:0;color:#305170;font-size:13px;font-weight:750;padding:11px 2px;border-radius:8px;cursor:pointer;white-space:nowrap;min-width:0}
+.admin-match-tabs button.active{background:#0b365c;color:white;box-shadow:0 2px 4px #0b233b30}
+.admin-match-panel{min-width:0;padding-top:4px}
+.admin-match-panel .control-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+#adminMatch-live .btn{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px}
+#adminQuickUndo,#adminTieBreakShortcut{width:100%;margin-top:10px}
+#adminMatchHint{margin:10px 0 0}
+.admin-fold{border:1px solid #c7d7e5;border-radius:10px;margin:12px 0;padding:11px 12px;background:#f8fbfe}
+.admin-fold>summary{color:#183e60;font-weight:750;cursor:pointer;padding:3px 0}
+.admin-fold[open]>summary{margin-bottom:12px}.admin-fold>.admin-subsection{margin-top:0;padding-top:0;border-top:0}
+.admin-fold>.card{box-shadow:none;border:0;padding:0;background:transparent}
+.admin-return-strip{margin-bottom:10px}
+#admin #notice{position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:auto;max-width:90vw;z-index:1000;padding:10px 18px;box-shadow:0 3px 15px #0002}
+@media(min-width:800px){.admin-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-tile-primary{grid-column:1/-1}.admin-match-card{max-width:920px;margin:0 auto!important}.admin-tile{min-height:130px}}
+</style></head>
 <body>
 <div class="app">
   <header>
@@ -930,7 +983,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
         <div class="stats-panel" data-stats-content="potm"><div id="potmLeaders"></div></div>
       </div>
     </section>
-<section id="awards">
+<section id="awards"><div class="admin-return-strip" hidden><button type="button" class="btn secondary" data-admin-return>← Admin dashboard</button></div>
       <div class="card">
         <h2>Season Awards</h2>
         <div class="muted" style="margin-bottom:12px">Awards update automatically from recorded league events. Final winners can be confirmed when the season ends.</div>
@@ -955,15 +1008,28 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
       </div>
     </section>
 
-    <section id="future-events">
+    <section id="future-events"><div class="admin-return-strip" hidden><button type="button" class="btn secondary" data-admin-return>← Admin dashboard</button></div>
       <div class="card">
         <h2 style="margin:0">📢 Future Events</h2>
         <div class="muted" style="margin-top:4px">Upcoming league, cup and community dates.</div>
+        <div id="futureEventAdminTools" class="future-event-admin" hidden>
+          <div class="row" style="align-items:center"><button type="button" id="futureEventAdd" class="btn success">+ Add event</button><span id="futureEventConnection" class="muted" role="status"></span></div>
+          <form id="futureEventEditor" class="future-event-editor" hidden>
+            <h3 id="futureEventEditorTitle">Edit announcement</h3>
+            <label>Event / tournament name<input id="futureEventName" maxlength="120" required placeholder="New Year Cup 2027"></label>
+            <label>Date or date range<input id="futureEventDate" maxlength="80" required placeholder="Jan 2, 2027"></label>
+            <label>Icon<input id="futureEventIcon" maxlength="12" placeholder="🏆"></label>
+            <label>Additional details (one per line)<textarea id="futureEventDetails" rows="4" maxlength="1810" placeholder="7 vs 7"></textarea></label>
+            <p class="muted">Edits update this announcement only. To change official fixtures or competition dates, use Competition Management.</p>
+            <div class="future-event-actions"><button class="btn success" id="futureEventSave" type="submit">Save event</button><button class="btn secondary" id="futureEventCancel" type="button">Cancel</button><button class="btn danger" id="futureEventRemove" type="button">Remove event</button></div>
+            <div id="futureEventMessage" role="alert" class="muted"></div>
+          </form>
+        </div>
         <div id="futureEventsList" class="future-events-list"></div>
       </div>
     </section>
 
-    <section id="gallery">
+    <section id="gallery"><div class="admin-return-strip" hidden><button type="button" class="btn secondary" data-admin-return>← Admin dashboard</button></div>
       <div class="card">
         <div class="gallery-toolbar">
           <div><h2 style="margin:0">League Gallery</h2><div class="muted">View all league photos together or filter media by a specific match.</div></div>
@@ -1006,36 +1072,9 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     </section>
 
     <section id="admin">
-      <div class="card competition-admin-card">
-        <h2>Competition Management</h2>
-        <div class="muted">Choose the competition you are editing. Each competition has its own roster, fixtures, events, stats and gallery.</div>
-        <div class="row" style="margin-top:12px">
-          <label>Competition<select id="adminCompetitionSelect"></select></label>
-          <label>Status<select id="adminCompetitionStatus"><option value="upcoming">Upcoming</option><option value="current">Current</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
-        </div>
-        <div class="competition-admin-actions">
-          <button id="switchAdminCompetitionBtn" class="btn secondary" type="button">Open Competition</button>
-          <button id="saveCompetitionStatusBtn" class="btn secondary" type="button">Save Status</button>
-          <button id="setCurrentCompetitionBtn" class="btn success" type="button">Set as Current</button>
-          <button id="initializeCompetitionBtn" class="btn" type="button">Initialize Empty Competition</button>
-          <button id="deleteCompetitionBtn" class="btn danger" type="button">Delete Competition</button>
-        </div>
-        <div class="admin-subsection">
-          <h3>Create New Competition</h3>
-          <div class="muted">Create a future season or tournament without changing the website code. It starts empty so you can add players and fixtures here.</div>
-          <form id="createCompetitionForm" style="margin-top:10px">
-            <div class="row"><label>Name<input id="newCompetitionName" placeholder="Example: Tihar Cup 2026" required></label><label>Group<input id="newCompetitionGroup" placeholder="Example: Other Tournaments"></label></div>
-            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup_playoff">Super Cup – 3-Team Playoff</option><option value="super_cup">Super Cup (legacy single match)</option><option value="special">Special / Custom</option><option value="single">Single match</option><option value="knockout">Knockout</option><option value="group_knockout">Group + Knockout</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
-            <button class="btn secondary" type="submit">Create Competition</button>
-          </form>
-        </div>
-        <div id="v16TeamEditor" class="admin-subsection"></div><div id="v16CompetitionEditor" class="admin-subsection"></div><div id="superAdmin" class="admin-subsection" hidden></div><div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
-      </div>
-
-      <div class="card control-center">
-        <h2>League Control Center</h2>
-        <div class="muted">Start, pause, resume, score, manage events and end the selected match. Changes are visible publicly in real time.</div>
-        <label style="display:block;margin-top:12px">Control match<select id="controlMatch"></select></label>
+      <div class="admin-dashboard-header"><div class="admin-dashboard-top"><span class="admin-dashboard-kicker">LEAGUE ADMIN</span><span id="adminDashboardConnection" class="admin-connection">Connecting…</span></div><h2>Control Center</h2><label for="adminDashboardCompetition">Managing competition</label><select id="adminDashboardCompetition" aria-label="Managing competition"></select></div><div id="adminDashboard" class="admin-dashboard-grid" data-admin-panel="dashboard">
+<button class="admin-tile admin-tile-primary" type="button" data-admin-view="match" aria-controls="adminPanel-match"><span class="admin-tile-icon" aria-hidden="true">⏱</span><span><strong>Match Control</strong><small>Live match, lineups, events and results</small></span><span class="admin-chevron" aria-hidden="true">›</span></button>
+<button class="admin-tile" type="button" data-admin-view="competitions"><span class="admin-tile-icon" aria-hidden="true">🏆</span><strong>Competitions</strong><small>Format, setup and settings</small></button><button class="admin-tile" type="button" data-admin-view="fixtures"><span class="admin-tile-icon" aria-hidden="true">📅</span><strong>Fixtures</strong><small>Schedule and edit games</small></button><button class="admin-tile" type="button" data-admin-view="teams"><span class="admin-tile-icon" aria-hidden="true">👥</span><strong>Teams &amp; Players</strong><small>Squads and discipline</small></button><button class="admin-tile" type="button" data-admin-view="awards"><span class="admin-tile-icon" aria-hidden="true">🏅</span><strong>Season Awards</strong><small>Manage award winners</small></button><button class="admin-tile" type="button" data-admin-view="broadcast"><span class="admin-tile-icon" aria-hidden="true">▶</span><strong>Live TV</strong><small>Streams and scoreboard</small></button><button class="admin-tile" type="button" data-admin-view="future-events"><span class="admin-tile-icon" aria-hidden="true">📣</span><strong>Future Events</strong><small>Edit announcements</small></button><button class="admin-tile" type="button" data-admin-view="gallery"><span class="admin-tile-icon" aria-hidden="true">▧</span><strong>Gallery</strong><small>Manage photos and videos</small></button><button class="admin-tile" type="button" data-admin-view="backup"><span class="admin-tile-icon" aria-hidden="true">↻</span><strong>Backup &amp; History</strong><small>Recovery and audit logs</small></button></div><div id="adminPanelNav" class="admin-panel-nav" hidden><button type="button" class="btn secondary" data-admin-view="dashboard">← All admin tools</button><span id="adminPanelTitle"></span></div><div id="adminPanel-match" class="admin-area" data-admin-panel="match" hidden aria-label="Match Control"><div class="card control-center admin-match-card"><h3>Match Control</h3><label style="display:block;margin-top:12px">Control match<select id="controlMatch"></select></label>
         <div class="control-status">
           <div><strong id="controlMatchName">Select a match</strong><div id="controlStatusText" class="muted">Scheduled</div></div>
           <div id="controlClock" class="match-clock" style="margin:0">00:00</div>
@@ -1046,38 +1085,20 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
             <div id="controlScore" role="status" aria-live="polite" aria-atomic="true">0–0</div>
             <span class="quick-team" id="controlAwayName">Away</span>
           </div>
-          <div class="control-goal-actions">
+          </div>
+        <div class="admin-match-tabs" aria-label="Match Control sections"><button class="active" aria-pressed="true" type="button" data-match-view="live" aria-controls="adminMatch-live">Live</button><button type="button" aria-pressed="false" data-match-view="lineups" aria-controls="adminMatch-lineups">Lineups</button><button type="button" aria-pressed="false" data-match-view="events" aria-controls="adminMatch-events">Events</button><button type="button" aria-pressed="false" data-match-view="more" aria-controls="adminMatch-more">More</button></div><div id="adminMatch-live" data-match-panel="live" class="admin-match-panel"><div class="control-goal-actions">
             <button id="homeGoalBtn" class="btn" type="button">+ Record Home Goal</button>
             <button id="awayGoalBtn" class="btn" type="button">+ Record Away Goal</button>
           </div>
-        </div>
         <div class="control-actions">
           <button id="startMatchBtn" class="btn success" type="button">Start Match</button>
           <button id="halfTimeBtn" class="btn warning" type="button">Half Time</button>
           <button id="pauseMatchBtn" class="btn warning" type="button">Pause</button>
           <button id="resumeMatchBtn" class="btn secondary" type="button">Resume</button>
           <button id="endMatchBtn" class="btn danger" type="button">End Match</button>
-          <button id="resetCompletedMatchBtn" class="btn danger" type="button">Reset Completed Match</button>
-        </div>
+          </div>
 
-        <div id="v16MatchTools" class="admin-subsection"></div><div id="broadcastAdmin" class="admin-subsection" hidden>
-          <h3>YouTube Broadcast</h3>
-          <label>YouTube viewing link<input id="broadcastUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></label>
-          <label>Broadcast status<select id="broadcastStatus"><option value="scheduled">Scheduled</option><option value="live">Live</option><option value="replay">Replay</option></select></label>
-          <div class="control-actions"><button id="broadcastSave" class="btn success" type="button">Save Broadcast</button><button id="broadcastRemove" class="btn secondary" type="button">Remove Link</button></div>
-          <label>Fixture-specific PRISM scoreboard URL<input id="broadcastOverlay" readonly></label>
-          <button id="broadcastCopyOverlay" type="button" class="btn secondary">Copy Scoreboard URL</button>
-          <p id="broadcastMessage" class="muted" role="status"></p>
-          <p class="muted">Use the public video link, never a stream key. Set status manually when the broadcast starts or ends. To broadcast without score graphics, hide the web source in PRISM.</p>
-        </div>
-        <div id="potmRecommendationCard" class="admin-subsection" style="display:none">
-          <h3 style="margin:0 0 6px">⭐ POTM Recommendation</h3>
-          <div class="muted">Suggested from recorded match events. Admin makes the final selection.</div>
-          <div id="potmRecommendationList" style="margin-top:10px"></div>
-        </div>
-        <label class="setting-toggle"><input id="liveStandingsToggle" type="checkbox" checked> <span><strong>Update standings during live matches</strong><small>Public table includes the current live score and shows a LIVE TABLE notice.</small></span></label>
-
-        <div class="team-sheet-admin">
+        <button id="adminQuickUndo" class="btn secondary" type="button">Undo last event</button><button id="adminTieBreakShortcut" class="btn success" type="button" data-match-view="more" hidden>Open extra time / penalties</button><p class="muted" id="adminMatchHint" role="status"></p></div><div id="adminMatch-lineups" data-match-panel="lineups" class="admin-match-panel" hidden><div class="team-sheet-admin">
           <h3>Team Sheet / Lineups</h3>
           <div class="muted">Choose the players available for this match. The saved starting lineups stay attached to this fixture even if a player later transfers teams.</div>
           <div class="team-sheet-grid">
@@ -1101,7 +1122,7 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
           </div>
         </div>
 
-        <div class="admin-subsection">
+        </div><div id="adminMatch-events" data-match-panel="events" class="admin-match-panel" hidden><button id="adminCancelQuickGoal" class="btn secondary" type="button" hidden>← Cancel goal entry</button><div class="admin-subsection">
           <h3>Add match event</h3>
           <form id="eventForm">
             <label>Match<select id="eventMatch"></select></label>
@@ -1140,10 +1161,12 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
           <button id="removeSelectedEventBtn" class="btn danger" type="button" style="width:100%;margin-top:10px" disabled>Remove selected event</button>
           <div id="manageEventList" style="margin-top:12px"></div>
         </div>
-      </div>
-
-      <div class="grid cards-2" style="margin-top:12px">
-        <div class="card">
+      <div id="potmRecommendationCard" class="admin-subsection" style="display:none">
+          <h3 style="margin:0 0 6px">⭐ POTM Recommendation</h3>
+          <div class="muted">Suggested from recorded match events. Admin makes the final selection.</div>
+          <div id="potmRecommendationList" style="margin-top:10px"></div>
+        </div>
+        </div><div id="adminMatch-more" data-match-panel="more" class="admin-match-panel" hidden><div id="v16MatchTools" class="admin-subsection"></div><details class="admin-fold"><summary>Correct or reset result</summary><div class="card">
           <h3>Update result</h3>
           <div class="muted">Edit any scheduled, live, or completed match without resetting league data.</div>
           <form id="resultForm" style="margin-top:10px">
@@ -1155,21 +1178,57 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
             <button class="btn" type="submit">Save result</button>
           </form>
         </div>
-        <div class="card">
-          <h3>Backup & Restore</h3>
-          <div class="muted">Download an admin backup before major changes. It includes teams, players, fixtures, scores, events, lineups, settings, and Gallery media records/links.</div>
-          <div class="backup-actions">
-            <button id="downloadLeagueBackupBtn" class="btn secondary" type="button">Download League Backup</button>
-            <label class="backup-file-label">Choose Backup File
-              <input id="restoreLeagueBackupFile" type="file" accept=".json,application/json">
-            </label>
-          </div>
-          <button id="restoreLeagueBackupBtn" class="btn danger" type="button" style="width:100%;margin-top:10px">Restore Selected Backup</button>
-          <div id="backupStatus" class="backup-status">No backup action yet.</div>
+        <button id="resetCompletedMatchBtn" class="btn danger" type="button">Reset Completed Match</button>
+        </details></div></div></div><div id="adminPanel-competitions" class="admin-area" data-admin-panel="competitions" hidden aria-label="Competitions"><div class="card competition-admin-card">
+        <h2>Competition Management</h2><button type="button" class="btn secondary" data-open-tab="future-events" style="margin-top:8px">Manage Future Events</button>
+        <div class="muted">Choose the competition you are editing. Each competition has its own roster, fixtures, events, stats and gallery.</div>
+        <div class="row" style="margin-top:12px">
+          <label>Competition<select id="adminCompetitionSelect"></select></label>
+          <label>Status<select id="adminCompetitionStatus"><option value="upcoming">Upcoming</option><option value="current">Current</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
         </div>
+        <div class="competition-admin-actions">
+          <button id="switchAdminCompetitionBtn" class="btn secondary" type="button">Open Competition</button>
+          <button id="saveCompetitionStatusBtn" class="btn secondary" type="button">Save Status</button>
+          <button id="setCurrentCompetitionBtn" class="btn success" type="button">Set as Current</button>
+          </div>
+        <details class="admin-fold"><summary>Create new competition</summary><div class="admin-subsection">
+          <h3>Create New Competition</h3>
+          <div class="muted">Create a future season or tournament without changing the website code. It starts empty so you can add players and fixtures here.</div>
+          <form id="createCompetitionForm" style="margin-top:10px">
+            <div class="row"><label>Name<input id="newCompetitionName" placeholder="Example: Tihar Cup 2026" required></label><label>Group<input id="newCompetitionGroup" placeholder="Example: Other Tournaments"></label></div>
+            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup_playoff">Super Cup – 3-Team Playoff</option><option value="super_cup">Super Cup (legacy single match)</option><option value="special">Special / Custom</option><option value="single">Single match</option><option value="knockout">Knockout</option><option value="group_knockout">Group + Knockout</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
+            <button class="btn secondary" type="submit">Create Competition</button>
+          </form>
+        </div>
+        </details><div id="v16CompetitionEditor" class="admin-subsection"></div><div id="superAdmin" class="admin-subsection" hidden></div><div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
+      <label class="setting-toggle"><input id="liveStandingsToggle" type="checkbox" checked> <span><strong>Update standings during live matches</strong><small>Public table includes the current live score and shows a LIVE TABLE notice.</small></span></label>
+
+        <details class="admin-fold"><summary>Advanced competition actions</summary><div class="competition-admin-actions"><button id="initializeCompetitionBtn" class="btn" type="button">Initialize Empty Competition</button>
+          <button id="deleteCompetitionBtn" class="btn danger" type="button">Delete Competition</button>
+        </div></details></div>
+
+      </div><div id="adminPanel-fixtures" class="admin-area" data-admin-panel="fixtures" hidden aria-label="Fixtures"><div class="card" style="margin-top:12px">
+        <h3>Fixture Management</h3>
+        <div class="muted">Create fixtures for the selected competition. For a League + Final competition, use “1st Place” and “2nd Place” for the Final.</div>
+        <form id="fixtureManagementForm" style="margin-top:12px">
+          <div class="row">
+            <label>Edit fixture<select id="fixtureManageSelect"><option value="NEW">+ New fixture</option></select></label>
+            <label>Original Week / Round<input id="fixtureManageWeek" type="number" min="1" value="1"></label>
+          </div>
+          <div class="row">
+            <label>Home team<select id="fixtureManageHome"></select></label>
+            <label>Away team<select id="fixtureManageAway"></select></label>
+          </div>
+          <div class="row">
+            <label>Date<input id="fixtureManageDate" type="date"></label>
+            <label>Time<input id="fixtureManageTime" type="time"></label>
+          </div>
+          <label>Venue<input id="fixtureManageVenue" value="De Anza High School"></label><label>Referee / official<input id="v16Referee" maxlength="80"></label><label><input type="checkbox" id="v16Decider"> Championship-deciding match</label>
+          <div class="competition-admin-actions"><button class="btn" type="submit">Save Fixture</button><button id="deleteManagedFixtureBtn" class="btn danger" type="button">Delete Selected Fixture</button></div>
+        </form>
       </div>
 
-      <div class="card" style="margin-top:12px">
+      </div><div id="adminPanel-teams" class="admin-area" data-admin-panel="teams" hidden aria-label="Teams &amp; Players"><div class="card"><h3>Participating teams</h3><div id="v16TeamEditor" class="admin-subsection"></div></div><div class="card" style="margin-top:12px">
         <h3>Team Management</h3>
         <div class="muted">Add, remove, transfer players, or change the team captain. Historical match events remain unchanged.</div>
         <form id="teamManagementForm" style="margin-top:12px">
@@ -1207,28 +1266,29 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
         <div id="managePlayerSummary" class="muted" style="margin-top:12px"></div>
       </div>
 
-      <div class="card" style="margin-top:12px">
-        <h3>Fixture Management</h3>
-        <div class="muted">Create fixtures for the selected competition. For a League + Final competition, use “1st Place” and “2nd Place” for the Final.</div>
-        <form id="fixtureManagementForm" style="margin-top:12px">
-          <div class="row">
-            <label>Edit fixture<select id="fixtureManageSelect"><option value="NEW">+ New fixture</option></select></label>
-            <label>Original Week / Round<input id="fixtureManageWeek" type="number" min="1" value="1"></label>
+      <div class="card" id="v16Discipline"></div></div><div id="adminPanel-broadcast" class="admin-area" data-admin-panel="broadcast" hidden aria-label="Live TV"><div class="card"><h3>Live TV &amp; scoreboard</h3><label>Broadcast fixture<select id="adminBroadcastFixture"></select></label><div id="broadcastAdmin" class="admin-subsection" hidden>
+          <h3>YouTube Broadcast</h3>
+          <label>YouTube viewing link<input id="broadcastUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></label>
+          <label>Broadcast status<select id="broadcastStatus"><option value="scheduled">Scheduled</option><option value="live">Live</option><option value="replay">Replay</option></select></label>
+          <div class="control-actions"><button id="broadcastSave" class="btn success" type="button">Save Broadcast</button><button id="broadcastRemove" class="btn secondary" type="button">Remove Link</button></div>
+          <label>Fixture-specific PRISM scoreboard URL<input id="broadcastOverlay" readonly></label>
+          <button id="broadcastCopyOverlay" type="button" class="btn secondary">Copy Scoreboard URL</button>
+          <p id="broadcastMessage" class="muted" role="status"></p>
+          <p class="muted">Use the public video link, never a stream key. Set status manually when the broadcast starts or ends. To broadcast without score graphics, hide the web source in PRISM.</p>
+        </div>
+        </div></div><div id="adminPanel-backup" class="admin-area" data-admin-panel="backup" hidden aria-label="Backup &amp; History"><div class="card">
+          <h3>Backup &amp; Restore</h3>
+          <div class="muted">Download an admin backup before major changes. It includes teams, players, fixtures, scores, events, lineups, settings, and Gallery media records/links.</div>
+          <div class="backup-actions">
+            <button id="downloadLeagueBackupBtn" class="btn secondary" type="button">Download League Backup</button>
+            <label class="backup-file-label">Choose Backup File
+              <input id="restoreLeagueBackupFile" type="file" accept=".json,application/json">
+            </label>
           </div>
-          <div class="row">
-            <label>Home team<select id="fixtureManageHome"></select></label>
-            <label>Away team<select id="fixtureManageAway"></select></label>
-          </div>
-          <div class="row">
-            <label>Date<input id="fixtureManageDate" type="date"></label>
-            <label>Time<input id="fixtureManageTime" type="time"></label>
-          </div>
-          <label>Venue<input id="fixtureManageVenue" value="De Anza High School"></label><label>Referee / official<input id="v16Referee" maxlength="80"></label><label><input type="checkbox" id="v16Decider"> Championship-deciding match</label>
-          <div class="competition-admin-actions"><button class="btn" type="submit">Save Fixture</button><button id="deleteManagedFixtureBtn" class="btn danger" type="button">Delete Selected Fixture</button></div>
-        </form>
-      </div>
-
-      <div class="card" id="v16Discipline"></div><div class="card" id="v16Audit"></div><div id="notice" class="notice" style="margin-top:12px">Saved.</div>
+          <button id="restoreLeagueBackupBtn" class="btn danger" type="button" style="width:100%;margin-top:10px">Restore Selected Backup</button>
+          <div id="backupStatus" class="backup-status">No backup action yet.</div>
+        </div>
+      <div class="card" id="v16Audit"></div></div><div id="notice" class="notice" style="margin-top:12px">Saved.</div>
     </section>
   </main>
 
@@ -1300,9 +1360,9 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
     }catch(e){ console.warn("Version check unavailable",e); }
   })();
 </script>
-<script src="firebase-environment.js?v=1.6-supercup"></script>
-<script src="broadcast.js?v=1.6-supercup"></script>
-<script src="app.js?v=1.6-supercup"></script>
+<script src="firebase-environment.js?v=1.6-admin-dashboard"></script>
+<script src="broadcast.js?v=1.6-admin-dashboard"></script>
+<script src="app.js?v=1.6-admin-dashboard"></script>
 
 </body>
 </html>

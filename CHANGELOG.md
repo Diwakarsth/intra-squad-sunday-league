@@ -127,3 +127,16 @@ Note: This is a non-destructive frontend update. Existing Firestore data is not 
 - Existing single-match Super Cup type is preserved for historical competitions.
 - All existing competition formats remain available; knockout and group + knockout use manual fixture scheduling.
 - Fresh service worker cache key; visible version stays 1.6.
+
+### Version 1.6 — Future Events fix
+- Admins can add, rename, reschedule, edit details and remove announcements directly under Future Events.
+- Existing announcement defaults are preserved until the first edit and are stored in the existing global configuration document.
+- Writes are transactional; official fixtures, competition records and results are unchanged.
+- A fresh service worker cache key is used; the displayed version remains 1.6.
+
+### Version 1.6 — Admin dashboard refresh
+- Dedicated mobile-friendly navigation for nine admin categories, with competition context and connection status.
+- Match Control split into Live, Lineups, Events and More, with state-relevant actions, quick goal routing, undo and expandable advanced controls.
+- Live TV has its own fixture picker; awards, announcements and gallery retain their original admin editors with a return shortcut.
+- All existing form IDs and save handlers preserved; no database migration, watch update or public layout change.
+- New cache key; visible release remains 1.6.
